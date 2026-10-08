@@ -1,0 +1,11 @@
+{
+  "venvPath": ".",
+  "venv": "venv",
+  "pythonVersion": "3.11",
+  "stubPath": "typings",
+  "extraPaths": ["src"],
+  "useLibraryCodeForTypes": true,
+  "typeCheckingMode": "off",
+  "exclude": ["venv", "**/venv", "rag-clinic"],
+  "ignore": ["src"]
+}

@@ -1,0 +1,46 @@
+from pathlib import Path
+
+import pymupdf
+
+
+def gate_markdown(md: str) -> bool:
+    if not md.strip():
+        return False
+    if "<!-- Start of picture text -->" in md:
+        return False
+    return True
+
+
+def cal_md(pdf_path: Path) -> Path:
+    return Path("data/processed") / (Path(pdf_path).stem + ".md")
+
+
+def write_md_file(path: Path, content: str) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def page_has_tables(path: Path) -> bool:
+    with pymupdf.open(path) as doc:
+        if doc.page_count == 0:
+            return False
+        return bool(doc[0].find_tables().tables)
+
+
+def probe_pdf(path: Path) -> str:
+    try:
+        with pymupdf.open(path) as doc:
+            if doc.page_count == 0:
+                return "broken"
+            page = doc[0]
+            if next(page.widgets() or iter(()), None) is not None:
+                return "form"
+            text = page.get_text().strip()
+            if not text and page.get_images():
+                return "scan"
+            if not text:
+                return "broken"
+            return "digital"
+    except pymupdf.FileDataError:
+        return "broken"

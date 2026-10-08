@@ -1,0 +1,15 @@
+numpy<2.4
+langchain
+langchain-community
+langchain-chroma
+langchain-ollama
+langchain-openai
+langchain-google-vertexai
+chromadb
+pypdf
+python-dotenv
+rank-bm25
+langchain-cohere
+cohere
+ragas
+datasets
