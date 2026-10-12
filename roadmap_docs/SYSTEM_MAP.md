@@ -23,7 +23,7 @@ File vào
   → [2] Cascade             A0
         T1 digital nhanh    A0 / A2
         T2 bảng / layout    A2 A3 A4
-        T2 scan → OCR       A7   ← đang stub
+        T2 scan → OCR       A7   ← OCR+NFC (ok = có chữ; chưa PII/A9)
         T3 trả phí          A0   ← đang stub, cấm API lúc học
   → [3] Fact vs embed       A5   (bảng giá; chưa gắn dispatcher)
   → [4] Clean text          A6   (chưa gắn dispatcher)
@@ -36,18 +36,18 @@ File vào
 
 Serve / agent (C, D) nằm sau eval — chưa vẽ chi tiết đến khi Phase A xong. Không thêm session ở đây.
 
-## Ô capability (2026-10-09)
+## Ô capability (2026-10-12)
 
 | Ô | Session | Capability thật trong repo | Trạng thái | Chưa phải production vì |
 |---|---|---|---|---|
 | Probe | A1 | `probe_pdf` trong `dispatcher.py` | concept, implemented, tested | Chỉ PDF; form = skip |
-| Cascade | A0 | `dispatch_pdf` T0–T3 | concept, implemented, tested | Scan = `ocr-stub`; T3 = `paid-stub`; `unit` page-0 |
+| Cascade | A0 | `dispatch_pdf` T0–T3 | concept, implemented, tested | T3 = `paid-stub`; `unit` page-0; PII/quality chưa gắn |
 | Layout digital | A2 | Docling khi layout/bảng | concept, implemented, tested | — |
 | Bảng PDF | A3 | `extract_pdf_tables` | concept, implemented, tested | Chưa cắm hết vào dispatcher |
 | Bảng HTML/DOCX/XLSX | A4 | `tables.py` | concept, implemented, tested | `header=k` theo từng file |
 | Giá lookup vs embed | A5 | `price_routing.py` | concept, implemented, tested | Chưa nối bot; route production = C6, không keyword |
 | Clean | A6 | `cleaner.py` | concept, implemented, tested | Footer đổi số trang = Build Later; chưa nối dispatcher |
-| OCR | A7 | nhánh scan vẫn stub | — | Chưa thay stub |
+| OCR | A7 | `ocr.py` + nhánh scan Docling/NFC | concept, implemented, tested | `ok` ≠ ingest-ready; chưa PII/A9; page-0; chưa production-ready |
 | PII / quality / dài / eval | A8–A11 | chưa | — | — |
 | Chunk + retrieve | S0–S16 | pipeline V1 | implemented (nền cũ) | Chưa re-eval sau ingest mới (A11) |
 

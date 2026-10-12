@@ -5,7 +5,7 @@ os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
 
 from dataclasses import dataclass
 from pathlib import Path
-
+from ingestion.ocr import to_nfc, ocr_scan, cer_against_gold
 import pymupdf
 import pymupdf4llm
 from docling.document_converter import DocumentConverter 
@@ -74,8 +74,14 @@ def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> Disp
             path.name, "page-0", species, "T0", False, None, "broken", "FREE/<10ms"
         )
     if species == "scan":
+        scan_content = ocr_scan(path, converter)
+        nfc = to_nfc(scan_content)
+        if not nfc.strip():
+            return DispatcherResult(
+                path.name, "page-0", species, "T2", False, None, "ocr-empty", "FREE/sec"
+            )
         return DispatcherResult(
-            path.name, "page-0", species, "T2", False, None, "ocr-stub", "FREE/sec"
+            path.name, "page-0", species, "T2", True, nfc, None, "FREE/sec"
         )
     if species == "form":
         return DispatcherResult(
@@ -112,23 +118,20 @@ def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> Disp
 
 if __name__ == "__main__":
     converter = DocumentConverter()  # một lần, truyền vào mọi file
+    ref = "HÓA ĐƠN NỘI BỘ - BẢN SCAN MỜ Laser CO2 Fractional 1 buổi Thành tiền: 4.500.000đ VAT 10% - không phải giá Excel 4.800.000 Máy photo cũ, chữ dính, OCR sẽ sai số."
     fixtures = [
-        "clinic_digital_simple.pdf",
-        "clinic_form_fillable.pdf",
         "clinic_scan_mo.pdf",
-        "clinic_brochure_laser.pdf",
-        "clinic_bang_gia_co_vien.pdf",
-        "corrupted_clinic.pdf",
-        "clinic_cam_nang_2cot.pdf",
     ]
     print("source | species | tier | ok | cost | skip_reason")
     for name in fixtures:
-        path = Path("data/raw") / name
+        path = Path("data/raw/A7") / name
         result = dispatch_pdf(probe_pdf(path), path, converter)
         print(
             f"{result.source} | {result.species} | {result.tier} | "
-            f"{result.ok} | {result.cost} | {result.skip_reason}"
+            f"{result.ok} | {result.markdown} | {result.skip_reason}"
         )
+        # gold chỉ để in — không đưa vào dispatch_pdf
+        print("CER lab:", cer_against_gold(ref, result.markdown))
         
 
 

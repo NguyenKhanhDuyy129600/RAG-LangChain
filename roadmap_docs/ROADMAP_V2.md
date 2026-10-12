@@ -45,8 +45,8 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 | Mục | Giá trị |
 |---|---|
 | **Đã pass (giữ nguyên credit)** | S0–S16, A1, A2, A0 (học lại), A3 |
-| **Session tiếp theo** | **A7 — OCR & Unicode** |
-| **Còn lại (core)** | 22 sessions: A7–A11 (5) + B (3) + C (8) + D (6) + electives |
+| **Session tiếp theo** | **A8 — PII Gate** |
+| **Còn lại (core)** | 21 sessions: A8–A11 (4) + B (3) + C (8) + D (6) + electives |
 | **Deadline thật** | Việc làm trong **12 tuần** (runway ~3–4 tháng). Nhịp: **4 ngày session + 1 ngày build + 2 ngày nghỉ** |
 | **Nhịp học + chống burnout** | `.cursor/rules/study-pacing.mdc` · sổ giờ `roadmap_docs/STUDY_LEDGER.txt` |
 
@@ -139,7 +139,7 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | **A4** | ✓ Tables II — mọi format | Cùng lớp bài toán trên HTML/DOCX/XLSX: `<table>` colspan, paragraph-vs-table order, merged cells, formula-vs-value | HTML.2 + DOCX.1 + XLSX.1 | Bảng từ 3 format ra cùng 1 schema Markdown/records · pass 2026-10-06 |
 | **A5** | ✓ Data vs Knowledge | Khi nào embed row, khi nào giữ structured để query; CSV/BOM/delimiter | XLSX.2 + XLSX.3 | lookup vs embed · GATE 5/5 · pass 2026-10-07 |
 | **A6** | ✓ Noise & Cleaning | Footer lặp (frequency filter), watermark, boilerplate DOM, heading gãy, markdownify | PDF.5 + ETL.1–3 + HTML.1 + HTML.4 + TXT.2 + DOCX.2 | `cleaner.py` · GATE 5/5 · pass 2026-10-08; footer động = Build Later |
-| **A7** | 💻 OCR & Unicode | Tesseract/PaddleOCR, NFC/NFD, CER, OCR-dump không cấu trúc | PDF.6 + TXT.1 + DOCX.3 (ảnh nhúng) | Tier 2 OCR hoàn chỉnh, đo CER trên scan mờ |
+| **A7** | ✓ OCR & Unicode | OCR local + NFC; CER lab tách khỏi `dispatcher.ok` | PDF.6 + TXT.1 + DOCX.3 (ảnh nhúng) | `ocr.py` + nhánh scan · GATE 4/5 · pass 2026-10-12 |
 | **A8** | 💻 PII Gate | Trang/section chứa PII → không vào index bot; policy routing | PDF.7 | PII gate đứng trước embed trong dispatcher |
 | **A9** | 💻 Quality Gate + Metadata | Empty/min-length/garbled check; schema metadata gắn tại dispatch (source, unit, tier, section, date) | INT.1 + META.1 + META.2 | Gate + schema 7 field áp cho mọi Document |
 | **A10** | 💻 Long Docs & Cost Ledger ⭐⭐⭐ | Per-unit routing trên tài liệu dài THẬT (80 trang PDF, 60 trang DOCX, 20 sheet, 40 URL); cost ledger từng tier | PDF.9 + HTML.5 + DOCX.5 + XLSX.4 + TXT.3 + INT.2 | Dispatcher xử lý corpus dài hỗn hợp, in báo cáo: đơn vị nào tier nào, tổng chi phí |
@@ -363,7 +363,8 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | A4 | ✓ | 2026-10-06 | mock 4/5; header=k theo file |
 | A5 | ✓ | 2026-10-07 | mock 5/5; lookup vs embed; BOM; sheet ngừng |
 | A6 | ✓ | 2026-10-08 | mock 5/5; Counter + HTML + heading; footer động = Build Later |
-| A7–A11 | ○ | | |
+| A7 | ✓ | 2026-10-12 | mock 4/5; OCR+NFC; CER lab ≠ ok; ok ≠ ingest-ready |
+| A8–A11 | ○ | | |
 | B1–B3 | ○ | | khóa tới A11 |
 | C1–C8 | ○ | | khóa tới B3 |
 | D1–D6 | ○ | | khóa tới C8 |

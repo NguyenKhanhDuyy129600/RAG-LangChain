@@ -67,6 +67,18 @@ Khi user chưa hiểu một khái niệm hoặc brief kỹ thuật, cách hiệu
 
 - Bỏ ép invariant-first, PROVE ≥2 failure, GATE 5×4/5. Production chỉ cấp session. Bốn trạng thái tách (concept / implemented / tested / production-ready). Map: `SYSTEM_MAP.md`. Không skill riêng — lỗi “không thấy hệ” đã nằm trong overview + map.
 
+### 2026-10-12 — Pass 💻 A7 OCR & Unicode (mock 4/5)
+
+- BUILD: `ocr.py` (`to_nfc`, `ocr_scan`, `cer_against_gold`) + nhánh scan dispatcher. CER lab tách khỏi `ok`.
+- GATE 4/5: scan≠digital; CER 0/0.4 + không gold; CER≠ok. Trừ nhẹ vì câu `ok`/NFC–embed nói tắt (đã siết ở tái nhập).
+- Session tiếp: A8 PII Gate. Pass ≠ production-ready.
+
+### 2026-10-11 — Lịch sổ: rest ≠ gap
+
+- `kind: rest` = nghỉ **có kế hoạch** (thường 1 ngày sau chuỗi nặng) → UI hồng.
+- `kind: gap` / không có ngày học = **bỏ học** (leo núi, bận, skip) → UI đỏ.
+- Cấm ghi nhầm ngày bỏ học thành `rest`. User chốt 2026-10-11.
+
 ### 2026-10-09 — Teaching V2.5.1
 
 - Rule chính thức: `rag-clinic-teaching-v2.5.1-reviewed.mdc`. Thêm: không tổng quát hóa routing; đã đọc ≠ đã hiểu; `ok` ≠ ingest-ready; sơ đồ local được giữ trên SYSTEM_MAP.
