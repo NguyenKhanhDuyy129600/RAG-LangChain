@@ -50,7 +50,7 @@ Dùng `derived` để quyết định:
 | Field | Ý nghĩa | Hành động |
 |---|---|---|
 | `reentry_protocol_due: true` **hoặc** `reentry_protocol_done: false` (field gốc, không phải `derived`) | Nghỉ ≥2 ngày, hoặc đã nghỉ dài mà chưa thực sự ôn lại | Chạy **giao thức tái nhập** dưới đây. Chỉ set `reentry_protocol_done: true` sau khi user **đã trả lời xong** bài ôn — không set vì đã có buổi lên kế hoạch |
-| `rest_day_overdue: true` | ≥4 **ngày streak** liên tục | Không mở **HEAVY session mới/GATE**. Vẫn cho LIGHT review/clarification/meta; đề nghị 1 ngày nghỉ trước block nặng tiếp theo |
+| `rest_day_overdue: true` | ≥5 **ngày streak** nặng liên tục (user chốt 2026-10-12; config `max_heavy_streak_before_rest`) | Không mở **HEAVY session mới/GATE**. Vẫn cho LIGHT review/clarification/meta; đề nghị 1 ngày nghỉ trước block nặng tiếp theo |
 
 **Ngày streak** (chống burnout) ≠ ngày chỉ mở máy:
 - Tính streak chỉ khi `kind` ∈ {`session`, `build`} **và** `wall_minutes ≥ 60`.

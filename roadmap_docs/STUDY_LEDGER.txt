@@ -1,10 +1,12 @@
 {
   "version": 1,
-  "note": "Nội dung JSON, đuôi .txt để không bị .cursorignore chặn. Hook tự ghi: wall_minutes, blocks, current_block, derived. AI ghi tay (tiếng Việt có dấu): kind/label/gate_score/sleep_hours/recall_ok/exercise/next_first_action. kind lịch: rest = nghỉ kế hoạch (sau streak, UI hồng); gap = bỏ học/off không học (UI đỏ). Không ghi gap thành rest.",
+  "note": "Nội dung JSON, đuôi .txt để không bị .cursorignore chặn. Hook tự ghi: wall_minutes, blocks, current_block, derived. AI ghi tay (tiếng Việt có dấu): kind/label/gate_score/sleep_hours/recall_ok/exercise/next_first_action. kind lịch: rest = nghỉ kế hoạch (sau streak, UI hồng); gap = bỏ học/off không học (UI đỏ). Không ghi gap thành rest. rest_day_overdue khi chuỗi nặng ≥ max_heavy_streak_before_rest (hiện 5).",
   "config": {
     "study_day_cutover_hour": 12,
     "new_block_gap_minutes": 90,
     "min_minutes_for_study_day": 10,
+    "min_minutes_for_streak_day": 60,
+    "max_heavy_streak_before_rest": 5,
     "break_due_minutes": 75,
     "sleep_window_start": "02:00",
     "week_shape": "4 session + 1 build + 2 rest",
@@ -21,10 +23,10 @@
     "history": []
   },
   "current_block": {
-    "study_day": "2026-10-12",
-    "started_at": "2026-10-12T21:38:41",
-    "last_activity_at": "2026-10-12T21:53:50",
-    "elapsed_minutes": 15,
+    "study_day": "2026-10-13",
+    "started_at": "2026-10-13T21:40:47",
+    "last_activity_at": "2026-10-13T22:50:02",
+    "elapsed_minutes": 69,
     "prompt_count": 4
   },
   "days": {
@@ -240,33 +242,46 @@
       }
     },
     "2026-10-12": {
-      "wall_minutes": 15,
+      "wall_minutes": 142,
+      "closed_minutes": 104,
+      "blocks": 2,
+      "warn_level_max": 0,
+      "kind": "session",
+      "label": "Pass GATE A7 4/5. A8 BUILD+PROVE: Presidio gate, bỏ PERSON, phiếu skip / text sạch pass. Chưa GATE A8.",
+      "gate_score": "4/5",
+      "sleep_hours": null,
+      "recall_ok": true,
+      "exercise": null
+    },
+    "2026-10-13": {
+      "wall_minutes": 69,
       "closed_minutes": 0,
       "blocks": 1,
       "warn_level_max": 0,
       "kind": "session",
-      "label": "Pass GATE A7 4/5. OCR+NFC+CER lab; ok ≠ ingest-ready. Tiếp A8.",
-      "gate_score": "4/5",
+      "label": "Pass GATE A8 3/3. PII gate trước embed; A8≠C7. Tiếp A9.",
+      "gate_score": "3/3",
       "sleep_hours": null,
       "recall_ok": true,
       "exercise": null
     }
   },
   "derived": {
-    "study_day": "2026-10-12",
-    "streak_study_days": 1,
-    "streak_heavy_days": 0,
+    "study_day": "2026-10-13",
+    "streak_study_days": 2,
+    "streak_heavy_days": 2,
     "study_streak_rule": "kind in ['build', 'session'] và wall_minutes>=10",
     "heavy_streak_rule": "kind in ['build', 'session'] và wall_minutes>=60",
     "last_non_study_day": "2026-10-11",
-    "days_since_previous_study": 4,
-    "reentry_protocol_due": true,
-    "rest_day_overdue": false
+    "days_since_previous_study": 1,
+    "reentry_protocol_due": false,
+    "rest_day_overdue": false,
+    "max_heavy_streak_before_rest": 5
   },
   "reentry_protocol_done": true,
   "next_first_action": [
-    "1. Đọc A8_OVERVIEW.md — PII gate ≠ redact C7; ok OCR ≠ pass PII.",
-    "2. Tự kiểm A8 rồi BUILD Presidio + nối dispatcher.",
-    "3. 2 ca HEAVY: ảnh chạy mới trước ca 2."
+    "1. Đọc sessions/A9_OVERVIEW.md (đã có trên disk).",
+    "2. Giải thích lại 3 tín hiệu + chỗ A9 trên pipeline trước khi mở IMPLEMENTATION.",
+    "3. BUILD A9 sau khi concept ok — không nhét qty×giá / Auto Fill vào A9."
   ]
 }

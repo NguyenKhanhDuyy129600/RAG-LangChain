@@ -106,7 +106,7 @@
       "strings": false
     },
     "editor.suggestOnTriggerCharacters": true,
-    "editor.hover.enabled": true
+    "editor.hover.enabled": "on"
   },
   "python.pyrefly.disableTypeErrors": true,
   "python.pyrefly.typeCheckingMode": "off",

@@ -44,14 +44,16 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 
 | Mục | Giá trị |
 |---|---|
-| **Đã pass (giữ nguyên credit)** | S0–S16, A1, A2, A0 (học lại), A3 |
-| **Session tiếp theo** | **A8 — PII Gate** |
-| **Còn lại (core)** | 21 sessions: A8–A11 (4) + B (3) + C (8) + D (6) + electives |
+| **Đã pass (giữ nguyên credit)** | S0–S16, A0–A8 (chi tiết bảng tiến độ cuối file) |
+| **Session tiếp theo** | **A9 — Quality Gate + Metadata** → checkpoint **Auto Fill v0** (không phải session mới) |
+| **Còn lại (core)** | 20 sessions: A9–A11 (3) + B (3) + C (8) + D (6) + electives |
 | **Deadline thật** | Việc làm trong **12 tuần** (runway ~3–4 tháng). Nhịp: **4 ngày session + 1 ngày build + 2 ngày nghỉ** |
 | **Nhịp học + chống burnout** | `.cursor/rules/study-pacing.mdc` · sổ giờ `roadmap_docs/STUDY_LEDGER.txt` |
 
-> Lịch sử: A1/A2 pass trước A0; A0 đã pass (học lại 2026-08-17). Tiếp tục từ A4.
+> Lịch sử: A1/A2 pass trước A0; A0 đã pass (học lại 2026-08-17). A4–A7 pass 2026-10.
+> **Thứ tự Phase A còn lại (chốt 2026-10-12):** A8 → A9 → Auto Fill v0 → A10 → A11.
 > **Không cắt session nào** — chỉ xếp lại thứ tự theo "session này mở được dự án nào".
+> Brief checkpoint: `sessions/AUTO_FILL_V0_brief.md` (không ghi dòng pass session).
 
 ---
 
@@ -71,15 +73,28 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 | C5 Postgres | | ✓ | ✓ |
 | D1, D3, D5, D6 | ✓ | D5 (duyệt) | ✓ |
 
-**Cụm A4 + A7 + A9 phục vụ cả 3 dự án** → học trước. **Auto Fill gần như không phải RAG**
+**Cụm A4 + A7 + A8 + A9 phục vụ cả 3 dự án** → học trước. **Auto Fill gần như không phải RAG**
 (structured extraction), nên nó nằm trọn trong Phase A, không cần B1/B2/B3/C6/C7.
+
+#### Checkpoint Auto Fill v0 — learning objectives (không phải session mới)
+
+> Build chen **sau A8 + A9**. Brief: `sessions/AUTO_FILL_V0_brief.md`. **Không** biến A9 thành bài kế toán.
+
+| Mục | Concept (hiểu) | Code (BUILD) | Test chứng minh |
+|---|---|---|---|
+| Schema dòng hàng | OCR/text → field có kiểu (qty, unit_price, line_total, tax, total) | `pydantic` / dict schema tối thiểu | Parse 1 fixture hóa đơn ra đúng field bắt buộc |
+| Extraction success ≠ data correct | Có chữ / có field ≠ số đã đúng nghiệp vụ | — (chốt trong A9 overview) | Giải thích được 2 tín hiệu tách |
+| Cross-field validation | `qty × unit_price` (± làm tròn) khớp line; cộng dòng ± thuế/giảm ≈ total | Hàm `validate_invoice(fields) → ok / violations` | Case đúng; case `2×800k` vs total `1.000.000` → fail; không tự chọn field “đúng” |
+| Khi mâu thuẫn | Không đoán field sai → flag / human review | `status=needs_review` (hoặc tương đương) | Fail mode: hai số lệch mà vẫn không `ok=True` |
+| Field-level eval (lab) | CER (OCR ký tự) ≠ accuracy từng field nghiệp vụ | So sánh field vs gold nhỏ | Bảng: field nào đúng/sai trên 1–N mẫu |
+| PII trên phiếu | A8 gate trước khi đưa text vào bot index | Tái dùng A8 | Phiếu có SĐT synthetic không embed bot |
 
 ### Sáu cycle
 
 | Cycle | Tuần | Session | Build → Checkpoint |
 |---|---|---|---|
-| **1** Ingest mọi định dạng | 1–2 | Ôn A0–A3 + trả nợ cắm `extract_pdf_tables` (1) · A4 (2) · A5 (1) · A6 (1) · A7 (2) · A9 (1) | dispatcher ăn PDF/DOCX/XLSX/CSV/HTML · **Auto Fill v0**: hóa đơn scan → dòng hàng + validate tổng tiền |
-| **2** Có số, có giá | 3–4 | A8 (1) · A10⭐ (2) · *build chen giữa* · A11⭐ (2) · B1 (2) | cost ledger corpus dài + batch 500 hóa đơn · **CV + README + demo video** → **apply từ cuối tuần 4** |
+| **1** Ingest mọi định dạng | 1–2 | A4–A8 (đã) · **A9** (1) · *build* Auto Fill v0 | dispatcher đa format · PII + quality · **Auto Fill v0** cross-field (brief `AUTO_FILL_V0_*`) |
+| **2** Có số, có giá | 3–4 | A10⭐ (2) · *build chen giữa* · A11⭐ (2) · B1 (2) | cost ledger corpus dài + batch hóa đơn · **CV + README + demo video** → **apply từ cuối tuần 4** |
 | **3** Thành service | 5–6 | B2 (2) · B3 (1) · query rewriting (1) · C1 (1) · C2 (1) · C3 (1) | eval CI chặn thật 1 commit làm tụt số · `docker compose up` → **demo link** |
 | **4** Sprint 2 dự án còn lại | 7–8 | C5 (1) · C4 (1) | Auto Fill full (API + Postgres + batch) 3 ngày · n8n + Gmail/Calendar/Meet 5 ngày → **Portfolio #2 + #3** |
 | **5** Cứng hóa production | 9–10 | C7⭐ (2) · *build* · C8⭐ (2) · *đệm* · D1⭐ (2) | PII redact + JWT ACL chạy thật · dashboard Langfuse cost/latency |
@@ -140,7 +155,7 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | **A5** | ✓ Data vs Knowledge | Khi nào embed row, khi nào giữ structured để query; CSV/BOM/delimiter | XLSX.2 + XLSX.3 | lookup vs embed · GATE 5/5 · pass 2026-10-07 |
 | **A6** | ✓ Noise & Cleaning | Footer lặp (frequency filter), watermark, boilerplate DOM, heading gãy, markdownify | PDF.5 + ETL.1–3 + HTML.1 + HTML.4 + TXT.2 + DOCX.2 | `cleaner.py` · GATE 5/5 · pass 2026-10-08; footer động = Build Later |
 | **A7** | ✓ OCR & Unicode | OCR local + NFC; CER lab tách khỏi `dispatcher.ok` | PDF.6 + TXT.1 + DOCX.3 (ảnh nhúng) | `ocr.py` + nhánh scan · GATE 4/5 · pass 2026-10-12 |
-| **A8** | 💻 PII Gate | Trang/section chứa PII → không vào index bot; policy routing | PDF.7 | PII gate đứng trước embed trong dispatcher |
+| **A8** | ✓ PII Gate | Trang/section chứa PII → không vào index bot; policy routing | PDF.7 | `pii.py` + gate trước wr_md · GATE 3/3 · pass 2026-10-13 |
 | **A9** | 💻 Quality Gate + Metadata | Empty/min-length/garbled check; schema metadata gắn tại dispatch (source, unit, tier, section, date) | INT.1 + META.1 + META.2 | Gate + schema 7 field áp cho mọi Document |
 | **A10** | 💻 Long Docs & Cost Ledger ⭐⭐⭐ | Per-unit routing trên tài liệu dài THẬT (80 trang PDF, 60 trang DOCX, 20 sheet, 40 URL); cost ledger từng tier | PDF.9 + HTML.5 + DOCX.5 + XLSX.4 + TXT.3 + INT.2 | Dispatcher xử lý corpus dài hỗn hợp, in báo cáo: đơn vị nào tier nào, tổng chi phí |
 | **A11** | 🎯 **RE-EVAL GATE** | Re-ingest toàn corpus → re-run golden dataset + Ragas → so với baseline S16 | (V1 không có — lỗ hổng lớn nhất) | Bảng số: faithfulness/context_precision trước vs sau L2P. **Gate sang Phase B** |
@@ -244,25 +259,26 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 - **Giới hạn:** mỗi loại noise đúng 1 kỹ thuật; không ETL framework.
 - **Fixture:** `clinic_sop_footer_lap.pdf`, `clinic_watermark_vector.pdf`, `clinic_chinh_sach_dat_huy.html`, `clinic_doc_heading_gay.md`.
 
-### A7 — OCR & Unicode
-- **Vấn đề:** scan mờ + tiếng Việt NFD → OCR sai số tiền.
-- **Lib chuẩn:** Docling OCR (RapidOCR sẵn) hoặc `pytesseract.image_to_string(img, lang="vie")`; `unicodedata.normalize("NFC", s)`; CER → `jiwer.cer(ref, hyp)` (không tự viết edit distance).
-- **User viết:** thay `ocr-stub` trong dispatcher bằng OCR thật + gate CER.
-- **Giới hạn:** không train model; không thêm engine nếu RapidOCR đạt.
+### A7 — OCR & Unicode (✓ 2026-10-12 — đồng bộ brief)
+- **Vấn đề:** scan mờ + tiếng Việt NFD/NFC → OCR sai số / so khớp lệch mã.
+- **Lib chuẩn:** Docling OCR (RapidOCR sẵn) hoặc `pytesseract.image_to_string(img, lang="vie")`; `unicodedata.normalize("NFC", s)`; CER lab → `jiwer.cer(ref, hyp)` **chỉ khi có ground truth**.
+- **User viết:** thay `ocr-stub` bằng OCR + NFC. `dispatcher.ok` = OCR trả chữ không rỗng — **không** set `ok` bằng CER; **không** coi `ok` = ingest-ready.
+- **Giới hạn:** không train model; không thêm engine nếu stack hiện có đủ; không heuristic chất lượng ingest (A9); không cross-field hóa đơn (Auto Fill v0).
 - **Fixture:** `clinic_scan_mo.pdf` (+ gold text nhỏ), `clinic_font_loi_tieng_viet.pdf`, `ocr_rac_clinic.txt`.
 
-### A8 — PII Gate
+### A8 — PII Gate (✓ 2026-10-13)
 - **Vấn đề:** phiếu khách chứa SĐT/CCCD — cấm vào index bot.
-- **Lib chuẩn:** Presidio `AnalyzerEngine.analyze` + custom recognizer VN (SĐT/CCCD) theo API Presidio.
-- **User viết:** gate trong dispatcher: có PII → skip embed (policy routing).
-- **Giới hạn:** chỉ chặn; redact đầy đủ + ACL = C7. Không tự viết bộ regex lớn.
-- **Fixture:** `clinic_phieu_khach_co_pii.pdf`.
+- **Lib chuẩn:** Presidio `AnalyzerEngine.analyze` (+ recognizer VN sau nếu cần).
+- **User viết:** gate trong dispatcher: có PII → skip embed (policy routing). Policy demo: không `PERSON` (false positive tiếng Việt).
+- **Giới hạn:** chỉ chặn; redact đầy đủ + ACL = C7. Không tự viết bộ regex lớn. Không cross-field tiền (Auto Fill). Chưa production-ready.
+- **Fixture:** `clinic_phieu_khach_co_pii.pdf` · đối chứng text sạch (SOP có hotline có thể bị coi là phone).
 
 ### A9 — Quality Gate + Metadata
-- **Vấn đề:** Document rác (rỗng/garbled) lọt embed; chunk không truy được nguồn.
+- **Vấn đề:** Document rác (rỗng/garbled) lọt embed; chunk không truy được nguồn; nhầm “có text/`ok`” với “đủ chất lượng / đúng dữ liệu”.
 - **Lib chuẩn:** `pydantic.BaseModel` schema 7 field (source, unit, tier, species, section, ingest_date, pii_ok); gate empty/min-length/garbled-ratio.
 - **User viết:** ngưỡng gate + gắn metadata tại dispatch.
-- **Giới hạn:** không versioning (C4).
+- **Concept bắt buộc (OVERVIEW, không code kế toán):** tách (1) extraction/OCR success, (2) text quality gate (A9), (3) **data correctness / cross-field** (Auto Fill v0). Provenance: field metadata trỏ nguồn.
+- **Giới hạn:** không versioning (C4). Không implement `qty×price` trong A9 — chỉ mental model + chỗ đứng; code validate ở checkpoint Auto Fill v0.
 
 ### A10 — Long Docs & Cost Ledger ⭐⭐⭐
 - **Vấn đề:** tài liệu thật dài (80 trang PDF, 20 sheet, 40 URL) — route per-unit, trả phí chỉ đơn vị fail.
@@ -315,15 +331,19 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 
 ### D3 — Tool Calling + Booking
 - `llm.bind_tools` + `ToolNode`; agent đặt lịch gọi HIS API (C5).
+- **Minimal agent safety (concept + glue):** kiểm tra quyền/role trước khi gọi tool; không coi LLM “nói đã book” = thành công — phải đọc response API; **idempotency** tối thiểu (client request id / không double-book khi retry). Không thêm framework mới.
 
 ### D4 — Critic / Self-check
 - Is_Supported loop, max 2 vòng, không đoán mò.
+- **Concept:** abstention khi retrieval không đủ bằng chứng — nối với citation/faithfulness (A11/S16), không session riêng.
 
 ### D5 — Human-in-the-loop ⭐⭐⭐
 - LangGraph `interrupt()` → bác sĩ approve → resume từ checkpoint.
+- **Scope HITL:** hành động rủi ro (đặt lịch, gửi dữ liệu, ghi DB) — approve trước side-effect; sau resume xác nhận tool đã chạy thật.
 
 ### D6 — Guardrail + Session Eval
 - SLM check song song stream; đánh giá session-level trên golden hội thoại.
+- **Concept tối thiểu:** prompt injection từ document/tool output không tin cậy → không escalate quyền; chi tiết ACL sâu = C7.
 
 ---
 
@@ -364,7 +384,8 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | A5 | ✓ | 2026-10-07 | mock 5/5; lookup vs embed; BOM; sheet ngừng |
 | A6 | ✓ | 2026-10-08 | mock 5/5; Counter + HTML + heading; footer động = Build Later |
 | A7 | ✓ | 2026-10-12 | mock 4/5; OCR+NFC; CER lab ≠ ok; ok ≠ ingest-ready |
-| A8–A11 | ○ | | |
+| A8 | ✓ | 2026-10-13 | GATE 3/3; Presidio + skip trước embed; A8≠C7; ok≠pass PII |
+| A9–A11 | ○ | | |
 | B1–B3 | ○ | | khóa tới A11 |
 | C1–C8 | ○ | | khóa tới B3 |
 | D1–D6 | ○ | | khóa tới C8 |

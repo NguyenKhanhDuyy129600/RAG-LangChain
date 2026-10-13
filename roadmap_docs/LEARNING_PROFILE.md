@@ -67,6 +67,23 @@ Khi user chưa hiểu một khái niệm hoặc brief kỹ thuật, cách hiệu
 
 - Bỏ ép invariant-first, PROVE ≥2 failure, GATE 5×4/5. Production chỉ cấp session. Bốn trạng thái tách (concept / implemented / tested / production-ready). Map: `SYSTEM_MAP.md`. Không skill riêng — lỗi “không thấy hệ” đã nằm trong overview + map.
 
+### 2026-10-12 — Production Gap Audit (minimal)
+
+- Audit P0/P1 không thêm session. Patch: A7 CER đồng bộ brief; Auto Fill v0 learning objectives (cross-field); A9 concept extraction≠correctness; D3/D5/D6 safety tối thiểu. Timeline: +0 session; Auto Fill v0 build có thể +0.5–1 ngày nếu chưa ước.
+
+### 2026-10-12 — Chốt thứ tự + brief Auto Fill v0
+
+- AI tự quyết: **A8 → A9 → Auto Fill v0** (PII trước quality trước cross-field). A8 kéo vào cycle 1; cycle 2 bỏ A8 trùng.
+- Thêm `sessions/AUTO_FILL_V0_{brief,OVERVIEW,IMPLEMENTATION}.md` — checkpoint build, **không** dòng pass session / không +1 session core.
+
+### 2026-10-12 — Pacing: nghỉ sau 5 ngày nặng
+
+- User chốt: chuỗi nặng trước khi `rest_day_overdue` = **5 ngày** (không còn 4). Hook `max_heavy_streak_before_rest` + rule `study-pacing` + UI.
+
+### 2026-10-13 — Pass 💻 A8 PII Gate (GATE 3/3)
+- Presidio + `pii_skip_result` trước wr_md; phiếu skip / text sạch pass. Hiểu A8≠C7; ok OCR ≠ pass PII; phải có text mới soi.
+- Lệch lúc đầu: tưởng lọc trước khi có chữ “tiện hơn”; tự sửa. Policy demo bỏ PERSON (NER en bắt nhầm tiếng Việt). Chưa production-ready.
+
 ### 2026-10-12 — Pass 💻 A7 OCR & Unicode (mock 4/5)
 
 - BUILD: `ocr.py` (`to_nfc`, `ocr_scan`, `cer_against_gold`) + nhánh scan dispatcher. CER lab tách khỏi `ok`.

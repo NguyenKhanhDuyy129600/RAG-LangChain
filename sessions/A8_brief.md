@@ -2,6 +2,7 @@
 
 > Brief 2 tầng. Đọc OVERVIEW trước; IMPLEMENTATION khi sắp BUILD.
 > Chỗ trên map: `roadmap_docs/SYSTEM_MAP.md` — ô PII (A8), sau OCR/clean, trước quality gate A9.
+> Sau A8: **A9** rồi checkpoint [`AUTO_FILL_V0_brief.md`](AUTO_FILL_V0_brief.md) — không nhảy Auto Fill sớm.
 
 | File | Việc |
 |---|---|

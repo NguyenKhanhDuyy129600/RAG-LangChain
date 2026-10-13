@@ -23,11 +23,11 @@ File vào
   → [2] Cascade             A0
         T1 digital nhanh    A0 / A2
         T2 bảng / layout    A2 A3 A4
-        T2 scan → OCR       A7   ← OCR+NFC (ok = có chữ; chưa PII/A9)
+        T2 scan → OCR       A7   ← OCR+NFC (ok = có chữ; chưa A9)
         T3 trả phí          A0   ← đang stub, cấm API lúc học
   → [3] Fact vs embed       A5   (bảng giá; chưa gắn dispatcher)
   → [4] Clean text          A6   (chưa gắn dispatcher)
-  → [5] PII                 A8
+  → [5] PII                 A8   ← analyze text → skip embed (chưa redact/C7)
   → [6] Quality + metadata  A9
   → [7] Chunk               B1 (nền V1 đã có)
   → [8] Retrieve + trả lời  S0–S16 / B2
@@ -36,19 +36,20 @@ File vào
 
 Serve / agent (C, D) nằm sau eval — chưa vẽ chi tiết đến khi Phase A xong. Không thêm session ở đây.
 
-## Ô capability (2026-10-12)
+## Ô capability (2026-10-13)
 
 | Ô | Session | Capability thật trong repo | Trạng thái | Chưa phải production vì |
 |---|---|---|---|---|
 | Probe | A1 | `probe_pdf` trong `dispatcher.py` | concept, implemented, tested | Chỉ PDF; form = skip |
-| Cascade | A0 | `dispatch_pdf` T0–T3 | concept, implemented, tested | T3 = `paid-stub`; `unit` page-0; PII/quality chưa gắn |
+| Cascade | A0 | `dispatch_pdf` T0–T3 | concept, implemented, tested | T3 = `paid-stub`; `unit` page-0; quality chưa gắn |
 | Layout digital | A2 | Docling khi layout/bảng | concept, implemented, tested | — |
 | Bảng PDF | A3 | `extract_pdf_tables` | concept, implemented, tested | Chưa cắm hết vào dispatcher |
 | Bảng HTML/DOCX/XLSX | A4 | `tables.py` | concept, implemented, tested | `header=k` theo từng file |
 | Giá lookup vs embed | A5 | `price_routing.py` | concept, implemented, tested | Chưa nối bot; route production = C6, không keyword |
 | Clean | A6 | `cleaner.py` | concept, implemented, tested | Footer đổi số trang = Build Later; chưa nối dispatcher |
-| OCR | A7 | `ocr.py` + nhánh scan Docling/NFC | concept, implemented, tested | `ok` ≠ ingest-ready; chưa PII/A9; page-0; chưa production-ready |
-| PII / quality / dài / eval | A8–A11 | chưa | — | — |
+| OCR | A7 | `ocr.py` + nhánh scan Docling/NFC | concept, implemented, tested | `ok` ≠ ingest-ready; page-0; chưa production-ready |
+| PII | A8 | `pii.py` + `pii_skip_result` trước wr_md | concept, implemented, tested | Chỉ chặn (không redact/ACL); policy demo bỏ PERSON; chưa production-ready |
+| Quality / dài / eval | A9–A11 | chưa | — | — |
 | Chunk + retrieve | S0–S16 | pipeline V1 | implemented (nền cũ) | Chưa re-eval sau ingest mới (A11) |
 
 Không ô nào ở **production-ready**.

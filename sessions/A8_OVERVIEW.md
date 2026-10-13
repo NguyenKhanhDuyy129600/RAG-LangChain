@@ -65,7 +65,8 @@ chữ ──► (có thể) embed            chữ ──► soi PII ──► c
 | **A1 form** | Form hay có PII — A0 tạm skip form; A8 xử lý PII trên **text**, không phải bài điền form. |
 | **A7** | OCR xong mới có chữ để soi. Gửi ảnh OCR **cloud** phải xét quyền dữ liệu **trước** OCR; A7 đang local. |
 | **A6** | Clean footer/nav không thay PII gate. Có thể clean rồi mới soi, hoặc soi trên text thô — policy session: soi trước khi embed. |
-| **A9** | Rỗng / rác / metadata — bài sau. File không PII vẫn có thể rác. |
+| **A9** | Rỗng / rác / metadata — bài sau. File không PII vẫn có thể rác. A9 ≠ validate `qty×giá` (Auto Fill v0). |
+| **Auto Fill v0** | Cross-field tiền trên hóa đơn — checkpoint build, không phải A8. |
 | **C7** | Redact thật + quyền ai được xem bản gốc. A8 chỉ **chặn vào index bot**. |
 | **D5** | Người duyệt case xám — không thuộc A8. |
 

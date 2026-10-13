@@ -19,9 +19,9 @@ text (markdown/OCR)
 
 | | Hiện tại |
 |---|---|
-| **Concept Understood** | Chưa — chỉ đọc overview chưa đủ; xác nhận khi giải thích được data flow |
-| **Implemented** | Chưa |
-| **Tested** | Chưa |
+| **Concept Understood** | Có — GATE 2026-10-13 |
+| **Implemented** | Có — `pii.py` + gate dispatcher |
+| **Tested** | Có — phiếu skip / text sạch pass |
 | **Production-ready** | Chưa |
 
 ---

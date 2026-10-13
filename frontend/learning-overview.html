@@ -795,7 +795,7 @@
         Huy hiệu <strong style="color:var(--amber)">80%</strong> = Pareto đi làm (nguồn: ROADMAP_V2).
       </p>
       <div class="hero-meta">
-        <div class="pill next"><span class="dot"></span> Tiếp theo: A8 — PII Gate</div>
+        <div class="pill next"><span class="dot"></span> Tiếp theo: A9 — Quality Gate + Metadata</div>
         <div class="pill"><span class="dot"></span> Protocol: BRIEF → BUILD → PROVE → GATE</div>
         <div class="pill"><span class="dot"></span> Bảng: PyMuPDF + Docling DF</div>
       </div>
@@ -937,8 +937,8 @@
           { id: "A5", title: "Data vs Knowledge", desc: "Embed row hay giữ structured để query.", status: "done", when: "2026-10-07 · mock 5/5", pareto: true },
           { id: "A6", title: "Noise & Cleaning", desc: "Footer lặp, watermark, boilerplate trước chunk.", status: "done", when: "2026-10-08 · mock 5/5", pareto: true },
           { id: "A7", title: "OCR & Unicode", desc: "OCR thật + NFC; CER lab tách khỏi ok.", status: "done", when: "2026-10-12 · mock 4/5", pareto: true },
-          { id: "A8", title: "PII Gate", desc: "Có PII → không vào index bot.", status: "next", when: "Session tiếp theo", pareto: true },
-          { id: "A9", title: "Quality Gate + Metadata", desc: "Schema 7 field + gate rác trước embed.", status: "open", pareto: true },
+          { id: "A8", title: "PII Gate", desc: "Có PII → không vào index bot.", status: "done", when: "2026-10-13 · GATE 3/3", pareto: true },
+          { id: "A9", title: "Quality Gate + Metadata", desc: "Schema 7 field + gate rác trước embed.", status: "next", when: "Session tiếp theo", pareto: true },
           { id: "A10", title: "Long Docs & Cost Ledger ⭐⭐⭐", desc: "Per-unit routing + báo cáo chi phí tier.", status: "open", pareto: true },
           { id: "A11", title: "RE-EVAL GATE 🎯", desc: "Re-ingest + Ragas so baseline → mở Phase B.", status: "open", pareto: true }
         ]
@@ -1014,7 +1014,7 @@
       "A5": "Nhớ gì: có cột/field trong bảng authority → lookup; không có → semantic/embed.\n• Giá số: pandas lookup trên Excel/PMS — không lấy số từ chunk PDF\n• CSV: utf-8-sig (BOM) + sep=None; Meso ngừng → sheet Da_ngung_ban\n• Không keyword router (C6). PROVE Laser 4800000 · GATE 5/5 · 2026-10-07",
       "A6": "Nhớ gì: rác lặp/DOM/heading gãy lọc trước chunk.\n• Footer exact Counter; footer đổi số trang → normalize/fuzzy/Y (Build Later)\n• HTML: decompose(nav/footer) + markdownify ≠ get_text cả body\n• Heading # + space cho markdown-aware chunk\n• Watermark vector digital: text layer thường ổn; scan watermark = A7\nGATE 5/5 · 2026-10-08",
       "A7": "Nhớ gì: scan → OCR + NFC; CER chỉ lab khi có gold.\n• dispatcher.ok = OCR ra chữ ≠ CER ≠ ingest-ready\n• NFC chuẩn hóa mã, không hứa embedding đổi\nGATE 4/5 · 2026-10-12",
-      "A8": "Sắp học: PII không vào index bot.\n• Presidio analyze (SĐT/CCCD VN)\n• Có PII → skip embed (policy). Redact đầy đủ + ACL = C7",
+      "A8": "Nhớ gì: có chữ → Presidio → có PII theo policy → không embed bot.\n• A8 = chặn cả doc; C7 = redact + ACL\n• ok OCR ≠ pass PII; bỏ PERSON (false positive VI)\nGATE 3/3 · 2026-10-13",
       "A9": "Sắp học: Document rác không được embed; chunk phải truy nguồn.\n• Gate: empty / min-length / garbled\n• Metadata 7 field: source, unit, tier, species, section, ingest_date, pii_ok",
       "A10": "Sắp học (⭐⭐⭐): tài liệu dài — route từng đơn vị (trang/sheet/URL).\n• Cost ledger: đơn vị nào tier nào, tổng chi phí\n• Bảng nhiều trang: không concat mù 2 bảng cùng cột khác caption",
       "A11": "Gate sang Phase B: re-ingest corpus → chạy lại golden + Ragas\n• So số với baseline S16 (trước/sau L2P)\n• Không có số cải thiện → chưa pass",
@@ -1354,7 +1354,7 @@
 
       let flags = [];
       if (reentry) flags.push("cờ tái nhập đang bật — ôn trước, chưa mở session mới");
-      if (restDue) flags.push("đã học nặng ≥4 ngày liền — cần ngày nghỉ");
+      if (restDue) flags.push("đã học nặng ≥5 ngày liền — cần ngày nghỉ");
       const block = ledger.current_block;
       const blockNote = block
         ? "block treo: " +

@@ -23,6 +23,8 @@ NEW_BLOCK_GAP_MINUTES = 90
 MIN_MINUTES_FOR_STUDY_DAY = 10
 # Ngày tải nặng để tính nghỉ chống burnout.
 MIN_MINUTES_FOR_STREAK_DAY = 60
+# Nghỉ chống burnout khi chuỗi ngày nặng đạt ngưỡng (user chốt 2026-10-12: 5).
+MAX_HEAVY_STREAK_BEFORE_REST = 5
 STREAK_KINDS = frozenset({"session", "build"})
 
 AGENT_WRITTEN_FIELDS = (
@@ -45,6 +47,7 @@ DEFAULT_LEDGER = {
         "new_block_gap_minutes": NEW_BLOCK_GAP_MINUTES,
         "min_minutes_for_study_day": MIN_MINUTES_FOR_STUDY_DAY,
         "min_minutes_for_streak_day": MIN_MINUTES_FOR_STREAK_DAY,
+        "max_heavy_streak_before_rest": MAX_HEAVY_STREAK_BEFORE_REST,
         "streak_kinds": sorted(STREAK_KINDS),
         "break_due_minutes": 75,
         "sleep_window_start": "02:00",
@@ -118,6 +121,7 @@ def recompute_derived(ledger: dict, today: str) -> None:
     days = ledger["days"]
     cfg = ledger.get("config") if isinstance(ledger.get("config"), dict) else {}
     heavy_min = int(cfg.get("min_minutes_for_streak_day", MIN_MINUTES_FOR_STREAK_DAY))
+    rest_after = int(cfg.get("max_heavy_streak_before_rest", MAX_HEAVY_STREAK_BEFORE_REST))
 
     cursor = datetime.strptime(today, "%Y-%m-%d")
     study_streak = 0
@@ -162,7 +166,8 @@ def recompute_derived(ledger: dict, today: str) -> None:
         "last_non_study_day": last_non_study,
         "days_since_previous_study": gap,
         "reentry_protocol_due": bool(gap and gap >= 2),
-        "rest_day_overdue": heavy_streak >= 4,
+        "rest_day_overdue": heavy_streak >= rest_after,
+        "max_heavy_streak_before_rest": rest_after,
     }
 
 

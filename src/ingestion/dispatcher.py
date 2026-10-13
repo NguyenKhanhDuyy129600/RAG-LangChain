@@ -6,9 +6,11 @@ os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
 from dataclasses import dataclass
 from pathlib import Path
 from ingestion.ocr import to_nfc, ocr_scan, cer_against_gold
+from ingestion.pii import analyze_pii, has_pii
 import pymupdf
 import pymupdf4llm
 from docling.document_converter import DocumentConverter 
+from presidio_analyzer import AnalyzerEngine
 @dataclass
 class DispatcherResult:
     source: str          # tên file
@@ -66,9 +68,35 @@ def has_tables(path: Path) -> bool:
             tab = page.find_tables().tables
             if tab:
                 return True
-        return False    
-def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> DispatcherResult:
-    md_file = cal_md(path) 
+        return False
+
+
+def pii_skip_result(
+    text: str,
+    path: Path,
+    species: str,
+    tier: str,
+    cost: str,
+    analyzer,
+    pii_types,
+) -> DispatcherResult | None:
+    """Có PII theo policy → chặn embed bot. Không PII → None (cho đi tiếp)."""
+    entities = analyze_pii(text, analyzer)
+    if has_pii(entities, pii_types):
+        return DispatcherResult(
+            path.name, "page-0", species, tier, False, None, "pii", cost
+        )
+    return None
+
+
+def dispatch_pdf(
+    species: str,
+    path: Path,
+    converter: DocumentConverter,
+    pii_types,
+    analyzer,
+) -> DispatcherResult:
+    md_file = cal_md(path)
     if species == "broken":
         return DispatcherResult(
             path.name, "page-0", species, "T0", False, None, "broken", "FREE/<10ms"
@@ -80,6 +108,11 @@ def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> Disp
             return DispatcherResult(
                 path.name, "page-0", species, "T2", False, None, "ocr-empty", "FREE/sec"
             )
+        blocked = pii_skip_result(
+            nfc, path, species, "T2", "FREE/sec", analyzer, pii_types
+        )
+        if blocked is not None:
+            return blocked
         return DispatcherResult(
             path.name, "page-0", species, "T2", True, nfc, None, "FREE/sec"
         )
@@ -91,21 +124,36 @@ def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> Disp
         if has_tables(path):
             t2_md = docling_to_markdown(path, converter)
             if gate_md(t2_md):
+                blocked = pii_skip_result(
+                    t2_md, path, species, "T2", "FREE/sec", analyzer, pii_types
+                )
+                if blocked is not None:
+                    return blocked
                 wr_md(md_file, t2_md)
                 return DispatcherResult(
                     path.name, "page-0", species, "T2", True, t2_md, None, "FREE/sec"
                 )
             return DispatcherResult(
                 path.name, "page-0", species, "T3", False, None, "paid-stub", "PAID-stub"
-            )    
+            )
         t1_md = pymupdf4llm.to_markdown(str(path), pages=[0])
         if gate_md(t1_md):
+            blocked = pii_skip_result(
+                t1_md, path, species, "T1", "FREE/ms", analyzer, pii_types
+            )
+            if blocked is not None:
+                return blocked
             wr_md(md_file, t1_md)
             return DispatcherResult(
                 path.name, "page-0", species, "T1", True, t1_md, None, "FREE/ms"
             )
         t2_md = docling_to_markdown(path, converter)
         if gate_md(t2_md):
+            blocked = pii_skip_result(
+                t2_md, path, species, "T2", "FREE/sec", analyzer, pii_types
+            )
+            if blocked is not None:
+                return blocked
             wr_md(md_file, t2_md)
             return DispatcherResult(
                 path.name, "page-0", species, "T2", True, t2_md, None, "FREE/sec"
@@ -115,23 +163,45 @@ def dispatch_pdf(species: str, path: Path, converter: DocumentConverter) -> Disp
         )
 
 
-
 if __name__ == "__main__":
-    converter = DocumentConverter()  # một lần, truyền vào mọi file
-    ref = "HÓA ĐƠN NỘI BỘ - BẢN SCAN MỜ Laser CO2 Fractional 1 buổi Thành tiền: 4.500.000đ VAT 10% - không phải giá Excel 4.800.000 Máy photo cũ, chữ dính, OCR sẽ sai số."
+    # Chạy từ repo root hoặc src/: tìm data/raw
+    root = Path(__file__).resolve().parents[2]
+    converter = DocumentConverter()
+    analyzer = AnalyzerEngine()
+    # Không đưa PERSON: NER en bắt nhầm tiếng Việt → false positive.
+    pii_types = {
+        "PHONE_NUMBER",
+        "EMAIL_ADDRESS",
+        "CREDIT_CARD",
+    }
     fixtures = [
-        "clinic_scan_mo.pdf",
+        root / "data/raw/A8/clinic_phieu_khach_co_pii.pdf",
     ]
-    print("source | species | tier | ok | cost | skip_reason")
-    for name in fixtures:
-        path = Path("data/raw/A7") / name
-        result = dispatch_pdf(probe_pdf(path), path, converter)
+    print("source | species | tier | ok | skip_reason")
+    for path in fixtures:
+        result = dispatch_pdf(
+            probe_pdf(path), path, converter, pii_types, analyzer
+        )
         print(
             f"{result.source} | {result.species} | {result.tier} | "
-            f"{result.ok} | {result.markdown} | {result.skip_reason}"
+            f"{result.ok} | {result.skip_reason}"
         )
-        # gold chỉ để in — không đưa vào dispatch_pdf
-        print("CER lab:", cer_against_gold(ref, result.markdown))
-        
 
-
+    # Đối chứng không PII: text SOP sạch (không SĐT/email) — không dùng
+    # clinic_digital_simple.pdf vì footer hotline cũng bị coi là PHONE_NUMBER.
+    clean_text = (
+        "SOP check-in may HIFU. "
+        "Kiem tra phieu dong thuan da ky. "
+        "Thieu chu ky thi khong vao phong may."
+    )
+    clean_path = root / "data/raw/A0/clinic_digital_simple.pdf"
+    blocked = pii_skip_result(
+        clean_text, clean_path, "digital", "T1", "FREE/ms", analyzer, pii_types
+    )
+    if blocked is None:
+        print("clean_text | — | — | True | None")
+    else:
+        print(
+            f"clean_text | {blocked.species} | {blocked.tier} | "
+            f"{blocked.ok} | {blocked.skip_reason}"
+        )
