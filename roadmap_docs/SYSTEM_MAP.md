@@ -34,7 +34,7 @@ File vào
   → [9] Eval                A11 / B3
 ```
 
-Serve / agent (C, D) nằm sau eval — chưa vẽ chi tiết đến khi Phase A xong. Không thêm session ở đây.
+Serve / agent (C, D) nằm sau eval — brief đã có trong `sessions/C*` / `sessions/D*` (`sessions/INDEX.md`); capability trên map chỉ cập nhật khi code thật đổi. Không thêm session ở đây.
 
 ## Ô capability (2026-10-13)
 

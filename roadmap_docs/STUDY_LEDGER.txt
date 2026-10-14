@@ -25,9 +25,9 @@
   "current_block": {
     "study_day": "2026-10-13",
     "started_at": "2026-10-13T21:40:47",
-    "last_activity_at": "2026-10-13T22:50:02",
-    "elapsed_minutes": 69,
-    "prompt_count": 4
+    "last_activity_at": "2026-10-13T23:18:01",
+    "elapsed_minutes": 97,
+    "prompt_count": 5
   },
   "days": {
     "2026-08-17": {
@@ -254,7 +254,7 @@
       "exercise": null
     },
     "2026-10-13": {
-      "wall_minutes": 69,
+      "wall_minutes": 97,
       "closed_minutes": 0,
       "blocks": 1,
       "warn_level_max": 0,
@@ -280,8 +280,8 @@
   },
   "reentry_protocol_done": true,
   "next_first_action": [
-    "1. Đọc sessions/A9_OVERVIEW.md (đã có trên disk).",
-    "2. Giải thích lại 3 tín hiệu + chỗ A9 trên pipeline trước khi mở IMPLEMENTATION.",
-    "3. BUILD A9 sau khi concept ok — không nhét qty×giá / Auto Fill vào A9."
+    "1. Đọc sessions/A9/OVERVIEW.md — giải thích 3 tín hiệu trước BUILD.",
+    "2. Mục lục briefs: sessions/INDEX.md (folder theo bài).",
+    "3. BUILD A9 sau concept ok — không nhét qty×giá / Auto Fill vào A9."
   ]
 }

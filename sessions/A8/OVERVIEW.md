@@ -1,7 +1,7 @@
-# A8 — PII Gate · OVERVIEW
+﻿# A8 — PII Gate · OVERVIEW
 
-> Đọc file này **trước** khi mở `A8_IMPLEMENTATION.md`. Không có code.
-> Implementation: [`A8_IMPLEMENTATION.md`](A8_IMPLEMENTATION.md)
+> Đọc file này **trước** khi mở `IMPLEMENTATION.md`. Không có code.
+> Implementation: [`IMPLEMENTATION.md`](IMPLEMENTATION.md)
 > Map: ô **PII** trên `roadmap_docs/SYSTEM_MAP.md`.
 
 ## A. Big Picture
@@ -105,4 +105,4 @@ chữ ──► (có thể) embed            chữ ──► soi PII ──► c
 
 ---
 
-Đủ bức tranh → [`A8_IMPLEMENTATION.md`](A8_IMPLEMENTATION.md). **GATE A7 vẫn làm trước** khi BUILD A8.
+Đủ bức tranh → [`IMPLEMENTATION.md`](IMPLEMENTATION.md). **GATE A7 vẫn làm trước** khi BUILD A8.

@@ -1,6 +1,6 @@
-# Auto Fill v0 — OVERVIEW (checkpoint build)
+﻿# Auto Fill v0 — OVERVIEW (checkpoint build)
 
-> Không code. Đọc trước [`AUTO_FILL_V0_IMPLEMENTATION.md`](AUTO_FILL_V0_IMPLEMENTATION.md).
+> Không code. Đọc trước [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 > Clinic RAG vẫn là dự án 1; checkpoint này mở **dự án 2 (hóa đơn)** bản tối thiểu.
 
 ## A. Big Picture

@@ -12,8 +12,9 @@
 | `roadmap_docs/STUDY_LEDGER.txt` | Sổ giờ do hook `.cursor/hooks/study_clock.py` ghi (JSON trong `.txt` để không bị `.cursorignore` chặn) |
 | `roadmap_docs/ROADMAP_V2.md` | **Lộ trình + lịch 6 cycle + tiến độ + Pareto 80% + electives DUY NHẤT** |
 | `roadmap_docs/LEARNING_PROFILE.md` | Năng lực + điểm khó D1–D7 + cách giải thích hiệu quả + log quan sát (KHÔNG chứa tiến độ) |
-| `sessions/<id>_brief.md` | Pointer 2 tầng: `*_OVERVIEW.md` (hiểu hệ) + `*_IMPLEMENTATION.md` (API/BUILD) |
-| `sessions/AUTO_FILL_V0_brief.md` | Checkpoint build (không session credit): schema + cross-field sau A8+A9 |
+| `sessions/INDEX.md` | Mục lục folder session + chuỗi khóa |
+| `sessions/<id>/brief.md` | Pointer 2 tầng: `OVERVIEW.md` + `IMPLEMENTATION.md` (API/BUILD) |
+| `sessions/AUTO_FILL_V0/` | Checkpoint build (không session credit): schema + cross-field sau A8+A9 |
 | `frontend/learning-overview.html` | UI mirror roadmap (Pareto / tiến độ) — không ghi tiến độ riêng |
 | `roadmap_docs/RAG_roadmap_spec.md` | Spec kỹ thuật L1–L4 (tham chiếu) |
 | `roadmap_docs/LEARNING_PATH.md` | Lịch sử V1 — đã thay thế, không dùng |

@@ -1,7 +1,7 @@
-# A9 — Quality Gate + Metadata · OVERVIEW
+﻿# A9 — Quality Gate + Metadata · OVERVIEW
 
-> Đọc file này **trước** khi mở `A9_IMPLEMENTATION.md`. Không có code.
-> Implementation: [`A9_IMPLEMENTATION.md`](A9_IMPLEMENTATION.md)
+> Đọc file này **trước** khi mở `IMPLEMENTATION.md`. Không có code.
+> Implementation: [`IMPLEMENTATION.md`](IMPLEMENTATION.md)
 > Map: ô **Quality + metadata** trên `roadmap_docs/SYSTEM_MAP.md`.
 
 ## A. Big Picture
@@ -108,4 +108,4 @@ Pass A7 + A9 **không** chứng minh hóa đơn đúng tiền.
 
 ---
 
-Đủ bức tranh → giải thích lại data flow (3 tín hiệu) rồi mới [`A9_IMPLEMENTATION.md`](A9_IMPLEMENTATION.md).
+Đủ bức tranh → giải thích lại data flow (3 tín hiệu) rồi mới [`IMPLEMENTATION.md`](IMPLEMENTATION.md).

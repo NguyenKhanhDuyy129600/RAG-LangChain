@@ -53,7 +53,7 @@ for line, count in counts.items():
 
 ### Brief 2 tầng
 
-Pointer: `sessions/<id>_brief.md`.
+Pointer: `sessions/<id>/brief.md` (+ `OVERVIEW.md` / `IMPLEMENTATION.md`). Mục lục: `sessions/INDEX.md`.
 
 | File | Việc |
 |---|---|

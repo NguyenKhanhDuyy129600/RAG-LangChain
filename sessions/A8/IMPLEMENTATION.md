@@ -1,6 +1,6 @@
-# A8 — PII Gate · IMPLEMENTATION
+﻿# A8 — PII Gate · IMPLEMENTATION
 
-> Chỉ mở sau [`A8_OVERVIEW.md`](A8_OVERVIEW.md). Fixture: `data/raw/A8/`.
+> Chỉ mở sau [`OVERVIEW.md`](OVERVIEW.md). Fixture: `data/raw/A8/`.
 > Code dự kiến: module PII + nối `dispatcher` **trước** bước coi như đưa vào kho bot.
 > **Chưa BUILD** cho tới khi GATE A7 xong.
 

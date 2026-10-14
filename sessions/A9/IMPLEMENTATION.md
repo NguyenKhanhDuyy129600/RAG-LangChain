@@ -1,6 +1,6 @@
-# A9 — Quality Gate + Metadata · IMPLEMENTATION
+﻿# A9 — Quality Gate + Metadata · IMPLEMENTATION
 
-> Chỉ mở sau [`A9_OVERVIEW.md`](A9_OVERVIEW.md). Dùng text/PDF sẵn có trong `data/raw/` (A0 SOP, chuỗi tự tạo).
+> Chỉ mở sau [`OVERVIEW.md`](OVERVIEW.md). Dùng text/PDF sẵn có trong `data/raw/` (A0 SOP, chuỗi tự tạo).
 > Code dự kiến: helper quality + schema metadata; nối `dispatcher` **sau** PII (hoặc trên text đã được phép đi tiếp), **trước** coi như embed.
 > **Chưa BUILD** cho tới khi nắm overview (3 tín hiệu).
 
