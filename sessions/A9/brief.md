@@ -10,4 +10,4 @@
 | [`OVERVIEW.md`](OVERVIEW.md) | Ba tín hiệu OCR / quality / correctness; provenance |
 | [`IMPLEMENTATION.md`](IMPLEMENTATION.md) | Gate rỗng/min-length/garbled; schema 7 field |
 
-Session hiện tại (2026-10-13): đang OVERVIEW / chưa BUILD.
+✓ Pass 2026-10-15 · GATE 3/3.

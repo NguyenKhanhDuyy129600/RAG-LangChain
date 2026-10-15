@@ -44,9 +44,9 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 
 | Mục | Giá trị |
 |---|---|
-| **Đã pass (giữ nguyên credit)** | S0–S16, A0–A8 (chi tiết bảng tiến độ cuối file) |
-| **Session tiếp theo** | **A9 — Quality Gate + Metadata** → checkpoint **Auto Fill v0** (không phải session mới) |
-| **Còn lại (core)** | 20 sessions: A9–A11 (3) + B (3) + C (8) + D (6) + electives |
+| **Đã pass (giữ nguyên credit)** | S0–S16, A0–A9 (chi tiết bảng tiến độ cuối file) |
+| **Session tiếp theo** | Checkpoint **Auto Fill v0** (không credit session) → **A10** |
+| **Còn lại (core)** | 19 sessions: A10–A11 (2) + B (3) + C (8) + D (6) + electives |
 | **Deadline thật** | Việc làm trong **12 tuần** (runway ~3–4 tháng). Nhịp: **4 ngày session + 1 ngày build + 2 ngày nghỉ** |
 | **Nhịp học + chống burnout** | `.cursor/rules/study-pacing.mdc` · sổ giờ `roadmap_docs/STUDY_LEDGER.txt` |
 
@@ -93,7 +93,7 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 
 | Cycle | Tuần | Session | Build → Checkpoint |
 |---|---|---|---|
-| **1** Ingest mọi định dạng | 1–2 | A4–A8 (đã) · **A9** (1) · *build* Auto Fill v0 | dispatcher đa format · PII + quality · **Auto Fill v0** cross-field (brief `AUTO_FILL_V0_*`) |
+| **1** Ingest mọi định dạng | 1–2 | A4–A9 (đã) · *build* Auto Fill v0 · **A10** (1) | dispatcher đa format · PII + quality · **Auto Fill v0** cross-field · long docs |
 | **2** Có số, có giá | 3–4 | A10⭐ (2) · *build chen giữa* · A11⭐ (2) · B1 (2) | cost ledger corpus dài + batch hóa đơn · **CV + README + demo video** → **apply từ cuối tuần 4** |
 | **3** Thành service | 5–6 | B2 (2) · B3 (1) · query rewriting (1) · C1 (1) · C2 (1) · C3 (1) | eval CI chặn thật 1 commit làm tụt số · `docker compose up` → **demo link** |
 | **4** Sprint 2 dự án còn lại | 7–8 | C5 (1) · C4 (1) | Auto Fill full (API + Postgres + batch) 3 ngày · n8n + Gmail/Calendar/Meet 5 ngày → **Portfolio #2 + #3** |
@@ -156,7 +156,7 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | **A6** | ✓ Noise & Cleaning | Footer lặp (frequency filter), watermark, boilerplate DOM, heading gãy, markdownify | PDF.5 + ETL.1–3 + HTML.1 + HTML.4 + TXT.2 + DOCX.2 | `cleaner.py` · GATE 5/5 · pass 2026-10-08; footer động = Build Later |
 | **A7** | ✓ OCR & Unicode | OCR local + NFC; CER lab tách khỏi `dispatcher.ok` | PDF.6 + TXT.1 + DOCX.3 (ảnh nhúng) | `ocr.py` + nhánh scan · GATE 4/5 · pass 2026-10-12 |
 | **A8** | ✓ PII Gate | Trang/section chứa PII → không vào index bot; policy routing | PDF.7 | `pii.py` + gate trước wr_md · GATE 3/3 · pass 2026-10-13 |
-| **A9** | 💻 Quality Gate + Metadata | Empty/min-length/garbled check; schema metadata gắn tại dispatch (source, unit, tier, section, date) | INT.1 + META.1 + META.2 | Gate + schema 7 field áp cho mọi Document |
+| **A9** | ✓ Quality Gate + Metadata | Empty/min-length/garbled check; schema metadata gắn tại dispatch | INT.1 + META.1 + META.2 | `quality.py` + gate sau PII · GATE 3/3 · pass 2026-10-15 |
 | **A10** | 💻 Long Docs & Cost Ledger ⭐⭐⭐ | Per-unit routing trên tài liệu dài THẬT (80 trang PDF, 60 trang DOCX, 20 sheet, 40 URL); cost ledger từng tier | PDF.9 + HTML.5 + DOCX.5 + XLSX.4 + TXT.3 + INT.2 | Dispatcher xử lý corpus dài hỗn hợp, in báo cáo: đơn vị nào tier nào, tổng chi phí |
 | **A11** | 🎯 **RE-EVAL GATE** | Re-ingest toàn corpus → re-run golden dataset + Ragas → so với baseline S16 | (V1 không có — lỗ hổng lớn nhất) | Bảng số: faithfulness/context_precision trước vs sau L2P. **Gate sang Phase B** |
 
@@ -273,12 +273,12 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 - **Giới hạn:** chỉ chặn; redact đầy đủ + ACL = C7. Không tự viết bộ regex lớn. Không cross-field tiền (Auto Fill). Chưa production-ready.
 - **Fixture:** `clinic_phieu_khach_co_pii.pdf` · đối chứng text sạch (SOP có hotline có thể bị coi là phone).
 
-### A9 — Quality Gate + Metadata
+### A9 — Quality Gate + Metadata (✓ 2026-10-15)
 - **Vấn đề:** Document rác (rỗng/garbled) lọt embed; chunk không truy được nguồn; nhầm “có text/`ok`” với “đủ chất lượng / đúng dữ liệu”.
-- **Lib chuẩn:** `pydantic.BaseModel` schema 7 field (source, unit, tier, species, section, ingest_date, pii_ok); gate empty/min-length/garbled-ratio.
-- **User viết:** ngưỡng gate + gắn metadata tại dispatch.
-- **Concept bắt buộc (OVERVIEW, không code kế toán):** tách (1) extraction/OCR success, (2) text quality gate (A9), (3) **data correctness / cross-field** (Auto Fill v0). Provenance: field metadata trỏ nguồn.
-- **Giới hạn:** không versioning (C4). Không implement `qty×price` trong A9 — chỉ mental model + chỗ đứng; code validate ở checkpoint Auto Fill v0.
+- **Lib chuẩn:** `pydantic.BaseModel` schema 7 field; gate empty/min-length; garble demo = tỷ lệ `�` (không đếm dấu câu markdown như rác).
+- **User viết:** ngưỡng gate + gắn metadata tại dispatch (sau PII).
+- **Concept:** tách (1) OCR success, (2) text quality (A9), (3) cross-field (Auto Fill v0).
+- **Giới hạn:** chưa versioning (C4); chưa `qty×price`; chưa production-ready.
 
 ### A10 — Long Docs & Cost Ledger ⭐⭐⭐
 - **Vấn đề:** tài liệu thật dài (80 trang PDF, 20 sheet, 40 URL) — route per-unit, trả phí chỉ đơn vị fail.
@@ -385,7 +385,8 @@ Hai điểm mạnh hơn mặt bằng fresher, phải làm nổi bật khi phỏn
 | A6 | ✓ | 2026-10-08 | mock 5/5; Counter + HTML + heading; footer động = Build Later |
 | A7 | ✓ | 2026-10-12 | mock 4/5; OCR+NFC; CER lab ≠ ok; ok ≠ ingest-ready |
 | A8 | ✓ | 2026-10-13 | GATE 3/3; Presidio + skip trước embed; A8≠C7; ok≠pass PII |
-| A9–A11 | ○ | | |
+| A9 | ✓ | 2026-10-15 | GATE 3/3; quality sau PII + IngestMetadata 7 field; ≠ Auto Fill |
+| A10–A11 | ○ | | |
 | B1–B3 | ○ | | khóa tới A11 |
 | C1–C8 | ○ | | khóa tới B3 |
 | D1–D6 | ○ | | khóa tới C8 |

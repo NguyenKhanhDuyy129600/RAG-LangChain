@@ -80,6 +80,10 @@ Khi user chưa hiểu một khái niệm hoặc brief kỹ thuật, cách hiệu
 
 - User chốt: chuỗi nặng trước khi `rest_day_overdue` = **5 ngày** (không còn 4). Hook `max_heavy_streak_before_rest` + rule `study-pacing` + UI.
 
+### 2026-10-15 — Pass 💻 A9 Quality Gate + Metadata (GATE 3/3)
+- `quality_check` + `IngestMetadata` sau PII; file sạch pass có meta. Hiểu A8≠A9; pass A9 ≠ cross-field hóa đơn.
+- Heuristic đầu đếm dấu câu → false positive SOP; siết garble = `�`. Chưa production-ready. Tiếp: Auto Fill v0.
+
 ### 2026-10-13 — Pass 💻 A8 PII Gate (GATE 3/3)
 - Presidio + `pii_skip_result` trước wr_md; phiếu skip / text sạch pass. Hiểu A8≠C7; ok OCR ≠ pass PII; phải có text mới soi.
 - Lệch lúc đầu: tưởng lọc trước khi có chữ “tiện hơn”; tự sửa. Policy demo bỏ PERSON (NER en bắt nhầm tiếng Việt). Chưa production-ready.

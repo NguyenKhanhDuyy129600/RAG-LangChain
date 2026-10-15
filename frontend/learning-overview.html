@@ -795,7 +795,7 @@
         Huy hiệu <strong style="color:var(--amber)">80%</strong> = Pareto đi làm (nguồn: ROADMAP_V2).
       </p>
       <div class="hero-meta">
-        <div class="pill next"><span class="dot"></span> Tiếp theo: A9 — Quality Gate + Metadata</div>
+        <div class="pill next"><span class="dot"></span> Tiếp theo: Auto Fill v0 (checkpoint) → A10</div>
         <div class="pill"><span class="dot"></span> Protocol: BRIEF → BUILD → PROVE → GATE</div>
         <div class="pill"><span class="dot"></span> Bảng: PyMuPDF + Docling DF</div>
       </div>
@@ -806,7 +806,7 @@
       ROADMAP_V2 (lộ trình + tiến độ + Pareto + electives) →
       LEARNING_PROFILE (điểm khó + log) →
       STUDY_LEDGER (chuỗi ngày / giờ / cảnh báo / next action) →
-      sessions/[id]/brief (+ OVERVIEW/IMPLEMENTATION) →
+      sessions/INDEX.md → sessions/[id]/brief (+ OVERVIEW/IMPLEMENTATION) →
       trang này chỉ <em>mirror</em>, không ghi tiến độ riêng.
       Stack bảng: PyMuPDF + Docling DataFrame — không camelot/tabula.
       · <strong>Hover</strong> card để xem ghi nhớ chi tiết.
@@ -890,6 +890,7 @@
       Nguồn sự thật: <code>roadmap_docs/ROADMAP_V2.md</code>
       · Profile: <code>LEARNING_PROFILE.md</code>
       · Sổ giờ: <code>STUDY_LEDGER.txt</code>
+      · Brief: <code>sessions/INDEX.md</code>
       · Pass session → cập nhật roadmap trước, rồi mirror trang này.
       · Xem live: chạy <code>python -m http.server 8765</code> từ thư mục repo rồi mở
       <code>http://localhost:8765/frontend/learning-overview.html</code>
@@ -902,7 +903,10 @@
       "Pipeline RAG E2E: PDF → Markdown → chunk → embed → hybrid retrieve → LLM",
       "Cascade 4 tier (A0): T0 probe → T1 fast → T2 Docling/OCR → T3 paid stub",
       "Probe + layout (A1–A2): digital / scan / form; 2 cột → Docling",
-      "Tables I (A3): PDF → DataFrame → to_markdown + records (không camelot)"
+      "Tables → DataFrame (A3–A4); lookup vs embed (A5); clean noise (A6)",
+      "OCR + NFC (A7): ok = có chữ ≠ CER ≠ ingest-ready",
+      "PII gate (A8): Presidio → skip embed bot; ≠ C7 redact+ACL",
+      "Quality + metadata (A9): sau PII; rỗng/ngắn/`�` skip; IngestMetadata 7 field"
     ];
 
     /* pareto khớp bảng Pareto 80% trong ROADMAP_V2.md */
@@ -938,9 +942,10 @@
           { id: "A6", title: "Noise & Cleaning", desc: "Footer lặp, watermark, boilerplate trước chunk.", status: "done", when: "2026-10-08 · mock 5/5", pareto: true },
           { id: "A7", title: "OCR & Unicode", desc: "OCR thật + NFC; CER lab tách khỏi ok.", status: "done", when: "2026-10-12 · mock 4/5", pareto: true },
           { id: "A8", title: "PII Gate", desc: "Có PII → không vào index bot.", status: "done", when: "2026-10-13 · GATE 3/3", pareto: true },
-          { id: "A9", title: "Quality Gate + Metadata", desc: "Schema 7 field + gate rác trước embed.", status: "next", when: "Session tiếp theo", pareto: true },
-          { id: "A10", title: "Long Docs & Cost Ledger ⭐⭐⭐", desc: "Per-unit routing + báo cáo chi phí tier.", status: "open", pareto: true },
-          { id: "A11", title: "RE-EVAL GATE 🎯", desc: "Re-ingest + Ragas so baseline → mở Phase B.", status: "open", pareto: true }
+          { id: "A9", title: "Quality Gate + Metadata", desc: "Schema 7 field + gate rác trước embed.", status: "done", when: "2026-10-15 · GATE 3/3", pareto: true },
+          { id: "AF-v0", title: "Auto Fill v0 (checkpoint)", desc: "Cross-field qty×giá — không credit session; sau A9.", status: "next", when: "Build tiếp theo · sessions/AUTO_FILL_V0/", pareto: true },
+          { id: "A10", title: "Long Docs & Cost Ledger ⭐⭐⭐", desc: "Per-unit routing + báo cáo chi phí tier.", status: "open", when: "sessions/A10/", pareto: true },
+          { id: "A11", title: "RE-EVAL GATE 🎯", desc: "Re-ingest + Ragas so baseline → mở Phase B.", status: "open", when: "sessions/A11/", pareto: true }
         ]
       },
       {
@@ -1015,26 +1020,27 @@
       "A6": "Nhớ gì: rác lặp/DOM/heading gãy lọc trước chunk.\n• Footer exact Counter; footer đổi số trang → normalize/fuzzy/Y (Build Later)\n• HTML: decompose(nav/footer) + markdownify ≠ get_text cả body\n• Heading # + space cho markdown-aware chunk\n• Watermark vector digital: text layer thường ổn; scan watermark = A7\nGATE 5/5 · 2026-10-08",
       "A7": "Nhớ gì: scan → OCR + NFC; CER chỉ lab khi có gold.\n• dispatcher.ok = OCR ra chữ ≠ CER ≠ ingest-ready\n• NFC chuẩn hóa mã, không hứa embedding đổi\nGATE 4/5 · 2026-10-12",
       "A8": "Nhớ gì: có chữ → Presidio → có PII theo policy → không embed bot.\n• A8 = chặn cả doc; C7 = redact + ACL\n• ok OCR ≠ pass PII; bỏ PERSON (false positive VI)\nGATE 3/3 · 2026-10-13",
-      "A9": "Sắp học: Document rác không được embed; chunk phải truy nguồn.\n• Gate: empty / min-length / garbled\n• Metadata 7 field: source, unit, tier, species, section, ingest_date, pii_ok",
-      "A10": "Sắp học (⭐⭐⭐): tài liệu dài — route từng đơn vị (trang/sheet/URL).\n• Cost ledger: đơn vị nào tier nào, tổng chi phí\n• Bảng nhiều trang: không concat mù 2 bảng cùng cột khác caption",
-      "A11": "Gate sang Phase B: re-ingest corpus → chạy lại golden + Ragas\n• So số với baseline S16 (trước/sau L2P)\n• Không có số cải thiện → chưa pass",
-      "B1": "Khóa tới A11. Thí nghiệm chunk trên corpus mới:\nParent-child / contextual / semantic → đo Ragas → chọn theo số (không theo cảm giác).",
-      "B2": "Khóa tới A11. Re-tune hybrid BM25+vector+RRF + rerank trên corpus mới; không được tụt so A11.",
-      "B3": "Khóa tới A11. Eval = CI: đổi ingest/chunk → auto chạy eval, fail nếu tụt ngưỡng.",
-      "C1": "Pareto serve: CLI → FastAPI /query /ingest. Chưa auth (C7), chưa docker (C2).",
-      "C2": "Ngoài Pareto: docker compose api/chroma/redis/postgres; Chroma server mode.",
-      "C3": "Ngoài Pareto: session memory (window) ≠ semantic cache Redis.",
-      "C4": "Pareto: hash file + upsert — chỉ re-embed file đổi, không embed cả kho.",
-      "C5": "Ngoài Pareto: Postgres HIS (bệnh nhân/lịch/thẻ) + seed.",
-      "C6": "Ngoài Pareto: router vector vs SQL + text-to-SQL có validation loop.",
-      "C7": "Pareto bảo mật: Presidio redact trước embed + JWT + filter metadata 2 vòng.",
-      "C8": "Ngoài Pareto (vẫn core): retry, circuit breaker, degradation, Langfuse cost/latency.",
-      "D1": "Ngoài Pareto: LangGraph StateGraph Planner→Searcher→Writer + checkpoint.",
-      "D2": "Ngoài Pareto: câu có cần retrieval không? → bypass tiết kiệm token.",
-      "D3": "Ngoài Pareto: tool calling đặt lịch gọi HIS API.",
-      "D4": "Ngoài Pareto: Is_Supported loop, max vòng, không đoán mò.",
-      "D5": "Ngoài Pareto: interrupt → bác sĩ approve → resume checkpoint.",
-      "D6": "Ngoài Pareto: guardrail SLM + eval session-level.",
+      "A9": "Nhớ gì: sau PII → quality (rỗng/ngắn/`�`) → metadata 7 field.\n• A8≠A9; pass A9 ≠ đúng tiền hóa đơn (Auto Fill)\n• Garble demo = replacement char, không đếm dấu câu\nGATE 3/3 · 2026-10-15",
+      "AF-v0": "Tiếp theo · sessions/AUTO_FILL_V0/\n• Không dòng pass session\n• Cross-field qty×giá; needs_review khi lệch\n• Sau A8+A9",
+      "A10": "Brief sẵn · sessions/A10/ (⭐⭐⭐)\n• Per-unit + cost ledger groupby tier\n• Bảng: không concat mù hai bảng khác caption",
+      "A11": "Brief sẵn · sessions/A11/\n• Re-ingest → Ragas so baseline S16 → GATE Phase B\n• Không dạy metric mới",
+      "B1": "Brief sẵn · sessions/B1/ · khóa tới A11\nParent-child / contextual / semantic → Ragas → chọn theo số.",
+      "B2": "Brief sẵn · sessions/B2/ · khóa tới A11\nHybrid+rerank trên corpus mới; không tụt so A11.",
+      "B3": "Brief sẵn · sessions/B3/\nEval = CI: đổi ingest/chunk → auto eval, fail nếu tụt.",
+      "C1": "Brief sẵn · sessions/C1/\nFastAPI /query /ingest. Chưa auth (C7), chưa docker (C2).",
+      "C2": "Brief sẵn · sessions/C2/\ndocker compose api/chroma/redis/postgres.",
+      "C3": "Brief sẵn · sessions/C3/\nSession memory ≠ Redis semantic cache.",
+      "C4": "Brief sẵn · sessions/C4/\nHash + upsert — chỉ re-embed file đổi.",
+      "C5": "Brief sẵn · sessions/C5/\nPostgres HIS + seed.",
+      "C6": "Brief sẵn · sessions/C6/\nRouter vector vs SQL + validation loop.",
+      "C7": "Brief sẵn · sessions/C7/ ⭐\nA8 = block; C7 = redact + JWT ACL 2 vòng.",
+      "C8": "Brief sẵn · sessions/C8/ ⭐\ntenacity + breaker + Langfuse.",
+      "D1": "Brief sẵn · sessions/D1/ ⭐\nStateGraph Planner→Searcher→Writer.",
+      "D2": "Brief sẵn · sessions/D2/\nAdaptive: có cần retrieval không?",
+      "D3": "Brief sẵn · sessions/D3/\nTool booking HIS; idempotency; không tin LLM claim.",
+      "D4": "Brief sẵn · sessions/D4/\nIs_Supported loop; abstain khi thiếu bằng chứng.",
+      "D5": "Brief sẵn · sessions/D5/ ⭐\ninterrupt → approve → resume.",
+      "D6": "Brief sẵn · sessions/D6/\nGuardrail SLM + session eval.",
       "Query×": "Elective. Trigger: sau B2 mà recall/precision không lên.\nRewrite / HyDE / sub-query / fusion — không học trước A11/B2.",
       "RAPTOR": "Elective. Trigger: câu tổng hợp cả năm fail trên hybrid+rerank.",
       "GraphRAG": "Elective. Trigger: câu quan hệ thực thể đa bước fail.",
@@ -1088,12 +1094,17 @@
     }
 
     function updateProgress() {
-      const doneCore = ["A0", "A1", "A2", "A3"].length + 1;
-      const totalCore = 1 + 12 + 3 + 8 + 6;
+      // AF-v0 = checkpoint build, không tính credit session core
+      const coreSessions = corePhases()
+        .flatMap((p) => p.sessions)
+        .filter((s) => s.id !== "AF-v0");
+      const doneCore = coreSessions.filter((s) => s.status === "done").length;
+      const totalCore = coreSessions.length;
       const remain = totalCore - doneCore;
-      const pct = Math.round((doneCore / totalCore) * 100);
-      const paretoN = allSessions().filter((s) => s.pareto).length;
-      const paretoDone = allSessions().filter((s) => s.pareto && s.status === "done").length;
+      const pct = totalCore ? Math.round((doneCore / totalCore) * 100) : 0;
+      const paretoSessions = coreSessions.filter((s) => s.pareto);
+      const paretoN = paretoSessions.length;
+      const paretoDone = paretoSessions.filter((s) => s.status === "done").length;
 
       document.getElementById("doneCount").textContent = String(doneCore);
       document.getElementById("remainCount").textContent = String(remain);

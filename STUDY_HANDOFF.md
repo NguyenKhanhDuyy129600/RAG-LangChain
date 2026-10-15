@@ -4,28 +4,23 @@
 > Cập nhật file này khi kết thúc một checkpoint hoặc chuyển AI; commit/push cùng code liên quan.
 > Chỉ ghi điều đã xác nhận; nếu chưa biết, ghi `chưa xác minh`.
 
-## 1. Snapshot hiện tại (khởi tạo từ GitHub, 2026-10-15)
+## 1. Snapshot hiện tại (2026-10-15)
 
-- **Repository:** `NguyenKhanhDuyy129600/RAG-LangChain`
-- **Branch tham chiếu:** `main`
-- **Commit đã đọc:** `8fd51f9664b11fa541484ff955e738d292e6b0f7` (`update docs brief`)
-- **Session hiện tại:** A9 — Quality Gate + Metadata
-- **Phase theo brief A9:** OVERVIEW; chưa BUILD (ghi nhận tại `sessions/A9/brief.md`, 2026-10-13)
-- **Đã pass theo roadmap:** S0–S16, A0–A8
-- **Checkpoint kế tiếp sau A9:** AUTO_FILL_V0, không tính thêm session
-- **Đã đọc/hiểu A9 đến đâu:** chưa xác minh trực tiếp với người học
-- **Code/test A9 hiện tại:** chưa kiểm tra trong lần tạo handoff này
-- **Trạng thái nghỉ/ngày học:** xem `roadmap_docs/STUDY_LEDGER.txt` và pacing rule; không suy từ ngày commit
+- **Session vừa pass:** A9 — Quality Gate + Metadata (GATE 3/3)
+- **Đã pass theo roadmap:** S0–S16, A0–A9
+- **Tiếp theo:** checkpoint **AUTO_FILL_V0** (không credit session) → rồi A10
+- **Code A9:** `src/ingestion/quality.py` + gate trong `dispatcher.py` sau PII; `IngestMetadata` 7 field
+- **Chưa production-ready:** garble demo = `�`; chưa Auto Fill; chưa C7
+- **Trạng thái nghỉ/ngày học:** `roadmap_docs/STUDY_LEDGER.txt`
 
 ## 2. Bắt đầu buổi học tiếp theo
 
-1. Đọc `roadmap_docs/ROADMAP_V2.md` để lấy tiến độ; `roadmap_docs/SYSTEM_MAP.md` để xem capability; `sessions/INDEX.md` để định vị brief.
-2. Đọc `sessions/A9/brief.md` và `sessions/A9/OVERVIEW.md`; chỉ mở `IMPLEMENTATION.md` khi chuyển BUILD theo Teaching Protocol.
-3. Kiểm tra commit/branch mới nhất, code và tests liên quan trước khi kết luận đã implement/test.
-4. Hỏi người học đang hiểu đến đâu và vướng chỗ nào; **không** tự đánh dấu Concept Understood hoặc PASS.
-5. Kiểm tra pacing trước khi mở session mới.
+1. `sessions/AUTO_FILL_V0/OVERVIEW.md` — tách quality (A9) vs cross-field.
+2. Concept ok → `IMPLEMENTATION.md` → BUILD `validate_invoice`.
+3. Không nhảy A10 trước khi xong (hoặc chủ đích hoãn) Auto Fill v0.
+4. Kiểm tra pacing trước block nặng.
 
-**Next first action:** xác nhận lại trạng thái A9 và điểm vướng hiện tại; tiếp tục từ đó, không dạy lại toàn bộ nếu đã hiểu.
+**Next first action:** đọc Auto Fill OVERVIEW; giải thích `qty×giá` lệch → `needs_review`.
 
 ## 3. Cập nhật khi chuyển AI / kết thúc checkpoint
 
@@ -57,4 +52,5 @@
 
 | Ngày | Thay đổi | Bằng chứng |
 | --- | --- | --- |
-| 2026-10-15 | Khởi tạo handoff, chưa thay đổi tiến độ học | `ROADMAP_V2.md`, `sessions/A9/brief.md`, commit `8fd51f966` |
+| 2026-10-15 | Khởi tạo handoff | commit `8fd51f966` |
+| 2026-10-15 | Pass GATE A9 3/3; tiếp Auto Fill v0 | roadmap + `quality.py` + UI |

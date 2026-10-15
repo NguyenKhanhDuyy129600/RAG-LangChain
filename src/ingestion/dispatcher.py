@@ -9,8 +9,12 @@ from ingestion.ocr import to_nfc, ocr_scan, cer_against_gold
 from ingestion.pii import analyze_pii, has_pii
 import pymupdf
 import pymupdf4llm
+from datetime import date
 from docling.document_converter import DocumentConverter 
 from presidio_analyzer import AnalyzerEngine
+from ingestion.quality import IngestMetadata, quality_check
+
+
 @dataclass
 class DispatcherResult:
     source: str          # tên file
@@ -21,7 +25,7 @@ class DispatcherResult:
     markdown: str | None
     skip_reason: str | None
     cost: str 
-
+    metadata: IngestMetadata | None = None
 
 
 def list_pdf(path:  Path) -> list[Path]:
@@ -90,12 +94,13 @@ def pii_skip_result(
 
 
 def dispatch_pdf(
-    species: str,
-    path: Path,
-    converter: DocumentConverter,
-    pii_types,
-    analyzer,
-) -> DispatcherResult:
+        species: str,
+        path: Path,
+        converter: DocumentConverter,
+        pii_types,
+        analyzer,
+    ) -> DispatcherResult:
+
     md_file = cal_md(path)
     if species == "broken":
         return DispatcherResult(
@@ -113,8 +118,24 @@ def dispatch_pdf(
         )
         if blocked is not None:
             return blocked
+        if not quality_check(nfc, 20, 0.1):
+            
+            return DispatcherResult(
+            path.name, "page-0", species, "T2", False, None, "quality", "FREE/sec"
+        )
+        meta = IngestMetadata(
+                source = path.name,
+                unit="page-0",
+                tier="T2",
+                species = species,
+                section = "body",
+                ingest_date=date.today(),
+                pii_ok=True
+            )    
         return DispatcherResult(
-            path.name, "page-0", species, "T2", True, nfc, None, "FREE/sec"
+            path.name, "page-0", species, "T2",
+            True, nfc, None, "FREE/sec",
+            metadata = meta
         )
     if species == "form":
         return DispatcherResult(
@@ -129,9 +150,23 @@ def dispatch_pdf(
                 )
                 if blocked is not None:
                     return blocked
+                if not quality_check(t2_md, 20, 0.1):
+                    return DispatcherResult(
+                    path.name, "page-0", species, "T2", False, None, "quality", "FREE/sec"
+                )         
                 wr_md(md_file, t2_md)
+                meta = IngestMetadata(
+                    source = path.name,
+                    unit="page-0",
+                    tier="T2",
+                    species = species,
+                    section = "body",
+                    ingest_date=date.today(),
+                    pii_ok=True
+                )     
                 return DispatcherResult(
-                    path.name, "page-0", species, "T2", True, t2_md, None, "FREE/sec"
+                    path.name, "page-0", species, "T2",
+                    True, t2_md, None, "FREE/sec", metadata=meta
                 )
             return DispatcherResult(
                 path.name, "page-0", species, "T3", False, None, "paid-stub", "PAID-stub"
@@ -143,9 +178,22 @@ def dispatch_pdf(
             )
             if blocked is not None:
                 return blocked
+            if not quality_check(t1_md, 20, 0.1):
+                return DispatcherResult(
+                path.name, "page-0", species, "T1", False, None, "quality", "FREE/ms"
+            )      
+            meta = IngestMetadata(
+                source = path.name,
+                unit="page-0",
+                tier="T1",
+                species = species,
+                section = "body",
+                ingest_date=date.today(),
+                pii_ok=True
+                ) 
             wr_md(md_file, t1_md)
             return DispatcherResult(
-                path.name, "page-0", species, "T1", True, t1_md, None, "FREE/ms"
+                path.name, "page-0", species, "T1", True, t1_md, None, "FREE/ms", metadata = meta
             )
         t2_md = docling_to_markdown(path, converter)
         if gate_md(t2_md):
@@ -154,9 +202,22 @@ def dispatch_pdf(
             )
             if blocked is not None:
                 return blocked
+            if not quality_check(t2_md, 20, 0.1):
+                return DispatcherResult(
+                path.name, "page-0", species, "T2", False, None, "quality", "FREE/sec"
+            )    
             wr_md(md_file, t2_md)
+            meta = IngestMetadata(
+                source = path.name,
+                unit="page-0",
+                tier="T2",
+                species = species,
+                section = "body",
+                ingest_date=date.today(),
+                pii_ok=True
+                ) 
             return DispatcherResult(
-                path.name, "page-0", species, "T2", True, t2_md, None, "FREE/sec"
+                path.name, "page-0", species, "T2", True, t2_md, None, "FREE/sec", metadata=meta
             )
         return DispatcherResult(
             path.name, "page-0", species, "T3", False, None, "paid-stub", "PAID-stub"
@@ -164,44 +225,19 @@ def dispatch_pdf(
 
 
 if __name__ == "__main__":
-    # Chạy từ repo root hoặc src/: tìm data/raw
-    root = Path(__file__).resolve().parents[2]
-    converter = DocumentConverter()
-    analyzer = AnalyzerEngine()
-    # Không đưa PERSON: NER en bắt nhầm tiếng Việt → false positive.
-    pii_types = {
-        "PHONE_NUMBER",
-        "EMAIL_ADDRESS",
-        "CREDIT_CARD",
-    }
-    fixtures = [
-        root / "data/raw/A8/clinic_phieu_khach_co_pii.pdf",
-    ]
-    print("source | species | tier | ok | skip_reason")
-    for path in fixtures:
-        result = dispatch_pdf(
-            probe_pdf(path), path, converter, pii_types, analyzer
-        )
-        print(
-            f"{result.source} | {result.species} | {result.tier} | "
-            f"{result.ok} | {result.skip_reason}"
-        )
+    from pydantic import ValidationError
 
-    # Đối chứng không PII: text SOP sạch (không SĐT/email) — không dùng
-    # clinic_digital_simple.pdf vì footer hotline cũng bị coi là PHONE_NUMBER.
-    clean_text = (
-        "SOP check-in may HIFU. "
-        "Kiem tra phieu dong thuan da ky. "
-        "Thieu chu ky thi khong vao phong may."
-    )
-    clean_path = root / "data/raw/A0/clinic_digital_simple.pdf"
-    blocked = pii_skip_result(
-        clean_text, clean_path, "digital", "T1", "FREE/ms", analyzer, pii_types
-    )
-    if blocked is None:
-        print("clean_text | — | — | True | None")
-    else:
-        print(
-            f"clean_text | {blocked.species} | {blocked.tier} | "
-            f"{blocked.ok} | {blocked.skip_reason}"
+    try:
+        IngestMetadata(
+            source="test.pdf",
+            unit="page-0",
+            tier="T1",
+            species="digital",
+            section="body",
+            ingest_date=date.today()
+            # Cố tình thiếu pii_ok
         )
+    except ValidationError:
+        print("A9 Metadata Validation: PASS")
+    else:
+        print("A9 Metadata Validation: FAIL")

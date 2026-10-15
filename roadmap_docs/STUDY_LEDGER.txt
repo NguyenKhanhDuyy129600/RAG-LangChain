@@ -23,11 +23,11 @@
     "history": []
   },
   "current_block": {
-    "study_day": "2026-10-13",
-    "started_at": "2026-10-13T21:40:47",
-    "last_activity_at": "2026-10-13T23:18:01",
-    "elapsed_minutes": 97,
-    "prompt_count": 5
+    "study_day": "2026-10-14",
+    "started_at": "2026-10-15T04:20:57",
+    "last_activity_at": "2026-10-15T04:20:57",
+    "elapsed_minutes": 0,
+    "prompt_count": 1
   },
   "days": {
     "2026-08-17": {
@@ -264,12 +264,36 @@
       "sleep_hours": null,
       "recall_ok": true,
       "exercise": null
+    },
+    "2026-10-14": {
+      "wall_minutes": 20,
+      "closed_minutes": 20,
+      "blocks": 2,
+      "warn_level_max": 0,
+      "kind": "gap",
+      "label": "Không học (off) — không phải rest kế hoạch.",
+      "gate_score": null,
+      "sleep_hours": null,
+      "recall_ok": null,
+      "exercise": null
+    },
+    "2026-10-15": {
+      "wall_minutes": 0,
+      "closed_minutes": 0,
+      "blocks": 1,
+      "warn_level_max": 0,
+      "kind": "session",
+      "label": "Pass GATE A9 3/3. Quality + metadata sau PII. Tiếp Auto Fill v0.",
+      "gate_score": "3/3",
+      "sleep_hours": null,
+      "recall_ok": true,
+      "exercise": null
     }
   },
   "derived": {
-    "study_day": "2026-10-13",
-    "streak_study_days": 2,
-    "streak_heavy_days": 2,
+    "study_day": "2026-10-14",
+    "streak_study_days": 0,
+    "streak_heavy_days": 0,
     "study_streak_rule": "kind in ['build', 'session'] và wall_minutes>=10",
     "heavy_streak_rule": "kind in ['build', 'session'] và wall_minutes>=60",
     "last_non_study_day": "2026-10-11",
@@ -280,8 +304,8 @@
   },
   "reentry_protocol_done": true,
   "next_first_action": [
-    "1. Đọc sessions/A9/OVERVIEW.md — giải thích 3 tín hiệu trước BUILD.",
-    "2. Mục lục briefs: sessions/INDEX.md (folder theo bài).",
-    "3. BUILD A9 sau concept ok — không nhét qty×giá / Auto Fill vào A9."
+    "1. Đọc sessions/AUTO_FILL_V0/OVERVIEW.md — cross-field ≠ A9 quality.",
+    "2. Tự giải thích qty×giá lệch → needs_review (không đoán field sai).",
+    "3. BUILD validate theo IMPLEMENTATION — không nhảy A10 sớm."
   ]
 }

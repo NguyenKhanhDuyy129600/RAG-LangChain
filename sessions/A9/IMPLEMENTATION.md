@@ -22,9 +22,9 @@ text
 
 | | Hiện tại |
 |---|---|
-| **Concept Understood** | Chưa — xác nhận khi giải thích được 3 tín hiệu + data flow |
-| **Implemented** | Chưa |
-| **Tested** | Chưa |
+| **Concept Understood** | Có — GATE 2026-10-15 |
+| **Implemented** | Có — `quality.py` + gate dispatcher |
+| **Tested** | Có — file sạch pass + metadata; tự kiểm 3/3 |
 | **Production-ready** | Chưa |
 
 ---
