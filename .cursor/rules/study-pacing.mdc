@@ -21,6 +21,8 @@ Trước khi áp thang chặn, phân loại yêu cầu hiện tại:
 - **META:** chỉnh rule, roadmap, file hướng dẫn, hỏi về cách AI hoạt động.
 - **LIFE/OTHER:** câu hỏi ngoài phiên học.
 
+**Assessment pilot** (`roadmap_docs/ASSESSMENT_PROTOCOL_V1.md`): delayed recall 10–15 phút là **LIGHT**; blind problem 30–45 phút và mock interview chấm kỹ thuật là **HEAVY**. Chúng **thay** thời lượng review/build/apply hiện có, không sinh ca thứ ba hay bắt thi ngày nghỉ. Mốc D+1/D+3/D+7/D+14 trễ thì dời sang ngày học, không học bù. Không dùng `N/O` (chưa quan sát) để trừ điểm hoặc báo thất bại.
+
 Chỉ **HEAVY** mới bị chặn bởi `rest_day_overdue`, ca 2, heavy cap hoặc reentry.
 LIGHT/META/LIFE vẫn được trả lời bình thường. Nếu câu hỏi LIGHT đang diễn ra đúng lúc cần nghỉ, **trả lời trọn câu hỏi hiện tại trước**, rồi mới nhắc nghỉ ngắn nếu thật sự cần.
 
