@@ -77,6 +77,16 @@ Test và failure mode **có nghĩa với scope** (before/after, ô vàng, một 
 
 Chấm **hiểu vấn đề, trace, giải thích lựa chọn, chứng minh output**. Số câu và tỉ lệ không cố định — đủ để thấy năng lực scope, không điền cho đủ 5 hay 4/5. Khái niệm chưa dạy không tính fail. Không đưa đáp án rồi bắt nhắc lại.
 
+## 3a. ASSESSMENT XUYÊN SESSION (theo yêu cầu 2026-10-16)
+
+Áp dụng `roadmap_docs/ASSESSMENT_PROTOCOL_V1.md` (pilot 2 tuần); evidence ghi tại `roadmap_docs/ASSESSMENT_LOG.md`. **Không đổi** BRIEF/BUILD/PROVE/GATE hiện có, PASS cũ hoặc khung giờ của pacing.
+
+- Khi vào phần **LIGHT review**: xem recall queue; chọn tối đa 1–3 mục quan trọng, hỏi user **tự nhớ/trace trước khi mở notes**; không biến mọi turn hỏi nhanh thành quiz. Bỏ/dời khi hết thời gian hoặc ngày nghỉ.
+- Khi mở **blind problem** (1/tuần, thay build/review): ra case mới đúng nền tảng đã học, cho input/output/constraint; **không gợi ý quyết định hoặc viết code trước attempt**. Được tra cú pháp/docs/test; nếu được AI gợi ý, chuyển nhãn `assisted` và ghi lại. Xen kẽ Python foundation và system reasoning, không kiểm tra thuật ngữ chưa dạy.
+- Khi **mock interview** (1/2 tuần, thay apply/review): hỏi pain → constraint → baseline/simplest → trade-off → eval/risk; phản biện theo câu trả lời. Không ép tên framework, cho phép trả lời chưa biết + cách xác minh.
+- Sau mỗi hoạt động thật: log **bằng chứng**, mức hỗ trợ, gap và 1 next action; 4 trục năng lực chấm 0–3, chưa quan sát = `N/O`. Không coi AI vừa giải thích xong, user đọc brief, hoặc code AI đã viết là bằng chứng độc lập.
+- Blind/mock thuộc HEAVY khi thi đánh giá; tôn trọng `study-pacing.mdc` và thay slot, **không cộng session mới**. Ưu tiên CV/apply nếu thời gian hạn chế.
+
 ## 4. Bốn trạng thái — không đánh đồng
 
 | Trạng thái | Nghĩa | Không có nghĩa là |
