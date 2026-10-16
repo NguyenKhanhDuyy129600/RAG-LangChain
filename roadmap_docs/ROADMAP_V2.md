@@ -57,6 +57,20 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 
 ---
 
+## Kiểm tra năng lực xuyên session — Assessment Pilot V1 (2026-10-16)
+
+> Chi tiết: [ASSESSMENT_PROTOCOL_V1.md](ASSESSMENT_PROTOCOL_V1.md) · Evidence: [ASSESSMENT_LOG.md](ASSESSMENT_LOG.md). User yêu cầu cải tiến kỹ năng nhớ lâu / tự giải quyết vấn đề / giao tiếp. **Đây không phải phase/session mới**, không đổi PASS cũ, không tăng deadline hay khóa tiến độ.
+
+- **Session GATE** giữ nguyên: concept + implementation + test đúng scope; không suy ra production-ready.
+- **Delayed recall**: chọn mục trọng tâm D+1/D+3/D+7/D+14, 10–15 phút trong **ngày học**, tự nhớ trước khi xem notes; không ép mọi kiến thức qua 4 mốc.
+- **Blind problem-solving**: 1 lần/tuần 30–45 phút, luân phiên Python/debug và quyết định Applied AI/engineering ở case mới; thay một slot build/review, **không cộng tải**.
+- **Technical interview**: 1 lần/2 tuần 20–30 phút, thay slot apply/review; phỏng vấn thật được tính thay. Chấm cách nói rõ pain/constraint/simplest solution/trade-off/eval/fallback.
+- **Điểm 0–3 có bằng chứng** trên 4 trục Python/debug, Applied AI/RAG, engineering judgment, technical communication; không quan sát = `N/O`, không tự chấm. AI trợ giúp phải ghi rõ; không lấy điểm này thay trạng thái `SYSTEM_MAP.md`.
+- **Pacing vẫn ưu tiên:** LIGHT recall được làm bình thường; blind/thi interview là HEAVY và chịu giới hạn nghỉ/streak, dời nếu bận hoặc mệt; không thi bù gấp đôi. Chạy thử 2 tuần trước khi quyết định giữ/giảm tải.
+- **Ứng tuyển không bị khóa** bởi bài thi hoặc việc chưa hoàn thành ba dự án; dùng điểm yếu từ test để đổi ưu tiên học, không dùng để trì hoãn CV.
+
+---
+
 ## LỊCH 6 CYCLE — 3 dự án (user duyệt 2026-09-30)
 
 > 60 ngày làm việc / 12 tuần = **38 ngày session + 18 ngày build + 4 ngày đệm**. Đủ cả 25 session.
