@@ -23,9 +23,9 @@
     "history": []
   },
   "current_block": {
-    "study_day": "2026-10-14",
-    "started_at": "2026-10-15T04:20:57",
-    "last_activity_at": "2026-10-15T04:20:57",
+    "study_day": "2026-10-16",
+    "started_at": "2026-10-16T22:26:58",
+    "last_activity_at": "2026-10-16T22:26:58",
     "elapsed_minutes": 0,
     "prompt_count": 1
   },
@@ -288,17 +288,29 @@
       "sleep_hours": null,
       "recall_ok": true,
       "exercise": null
+    },
+    "2026-10-16": {
+      "wall_minutes": 0,
+      "closed_minutes": 0,
+      "blocks": 1,
+      "warn_level_max": 0,
+      "kind": null,
+      "label": null,
+      "gate_score": null,
+      "sleep_hours": null,
+      "recall_ok": null,
+      "exercise": null
     }
   },
   "derived": {
-    "study_day": "2026-10-14",
+    "study_day": "2026-10-16",
     "streak_study_days": 0,
     "streak_heavy_days": 0,
     "study_streak_rule": "kind in ['build', 'session'] và wall_minutes>=10",
     "heavy_streak_rule": "kind in ['build', 'session'] và wall_minutes>=60",
-    "last_non_study_day": "2026-10-11",
-    "days_since_previous_study": 1,
-    "reentry_protocol_due": false,
+    "last_non_study_day": "2026-10-15",
+    "days_since_previous_study": 3,
+    "reentry_protocol_due": true,
     "rest_day_overdue": false,
     "max_heavy_streak_before_rest": 5
   },
