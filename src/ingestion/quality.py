@@ -21,11 +21,11 @@ def quality_check(text: str, min_chars: int, max_garble_ratio: float) -> bool:
 
     if not cleaned_text or len(cleaned_text) < min_chars:
         return False
-    special_char_count = 0 
+    special_char_count = 0
     for char in text:
         if char == "�":
-            special_char_count += 1 
-            
+            special_char_count += 1
+
     garble_ratio = special_char_count / len(cleaned_text)
 
     if garble_ratio > max_garble_ratio:
