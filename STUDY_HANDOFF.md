@@ -15,12 +15,12 @@
 
 ## 2. Bắt đầu buổi học tiếp theo
 
-1. `sessions/AUTO_FILL_V0/OVERVIEW.md` — tách quality (A9) vs cross-field.
-2. Concept ok → `IMPLEMENTATION.md` → BUILD `validate_invoice`.
+1. `sessions/AUTO_FILL_V0.md` — đọc phần WHY / Tổng quan để phân biệt quality (A9) với cross-field.
+2. Hiểu concept → đọc phần Thực hành trong cùng file → BUILD `validate_invoice`.
 3. Không nhảy A10 trước khi xong (hoặc chủ đích hoãn) Auto Fill v0.
 4. Kiểm tra pacing trước block nặng.
 
-**Next first action:** đọc Auto Fill OVERVIEW; giải thích `qty×giá` lệch → `needs_review`.
+**Next first action:** đọc phần tổng quan Auto Fill; giải thích `qty×giá` lệch → `needs_review`.
 
 ## 3. Cập nhật khi chuyển AI / kết thúc checkpoint
 

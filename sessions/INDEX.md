@@ -1,69 +1,63 @@
-# Sessions — mục lục brief
+# Sessions — Mục lục tài liệu học
 
-> Mỗi bài = **một folder**. Chuẩn 2 tầng (từ A7/A8 trở đi và mọi bài còn lại):
+> **Một session = một file Markdown duy nhất ngay trong `sessions/`.** Không còn thư mục con `A11/`, `B1/`, v.v.; không còn `OVERVIEW.md` hoặc `IMPLEMENTATION.md`.
 >
-> | File | Việc |
-> |---|---|
-> | `brief.md` | Pointer + prev/next + chỗ trên map |
-> | `OVERVIEW.md` | Hiểu hệ (A–G), không code BUILD |
-> | `IMPLEMENTATION.md` | API / bước BUILD / PROVE / tự kiểm |
+> Đọc file session → nắm WHY/mental model → BUILD → TEST/PROVE → kiểm tra đã tích hợp pipeline → mới GATE. Học theo năng lực, không theo thời lượng.
 >
-> A0, A3–A6: brief một khối (pass trước khi chuẩn 2 tầng) — giữ nguyên trong folder.
-> Tiến độ ngày/điểm: chỉ `roadmap_docs/ROADMAP_V2.md`. Map capability: `roadmap_docs/SYSTEM_MAP.md`.
+> **A1 và A2:** repository hiện không có brief riêng; tham khảo `roadmap_docs/ROADMAP_V2.md` và các tài liệu hiện có, không tự coi là đã bổ sung file.
 
-## Chuỗi khóa (core)
+## Phase A — Ingestion
 
-```
-A0 → A1 → A2 → A3 → A4 → A5 → A6 → A7 → A8 → A9
-                                              ↓
-                                    AUTO_FILL_V0 (checkpoint build, không credit session)
-                                              ↓
-                                         A10 → A11 ──GATE──► B1 → B2 → B3
-                                                                  ↓
-                                                         C1 → … → C8
-                                                                  ↓
-                                                         D1 → … → D6
-```
+- [A0 — mở tài liệu](A0.md)
+- [A3 — mở tài liệu](A3.md)
+- [A4 — mở tài liệu](A4.md)
+- [A5 — mở tài liệu](A5.md)
+- [A6 — mở tài liệu](A6.md)
+- [A7 — mở tài liệu](A7.md)
+- [A8 — mở tài liệu](A8.md)
+- [A9 — mở tài liệu](A9.md)
+- [A10 — mở tài liệu](A10.md)
+- [A11 — mở tài liệu](A11.md)
 
-**Khóa cứng:** B sau A11 · C sau B3 · D sau C8.  
-**Không hai session ⭐ liền nhau** (A10, C7, C8, D1, D5… — xem lịch `ROADMAP_V2`).
+## Checkpoint Auto Fill
 
-## Phase A — Ingest
+- [AUTO_FILL_V0 — mở tài liệu](AUTO_FILL_V0.md)
 
-| ID | Folder | Trạng thái brief | Ghi chú |
-|---|---|---|---|
-| A0 | [`A0/`](A0/brief.md) | legacy 1 file | Cascade skeleton ✓ |
-| A1–A2 | — | không file riêng | Pass sớm; spec trong roadmap |
-| A3–A6 | [`A3/`](A3/brief.md) … | legacy 1 file | ✓ |
-| A7 | [`A7/`](A7/brief.md) | 2 tầng | ✓ OCR |
-| A8 | [`A8/`](A8/brief.md) | 2 tầng | ✓ PII |
-| A9 | [`A9/`](A9/brief.md) | 2 tầng | đang học |
-| AUTO_FILL_V0 | [`AUTO_FILL_V0/`](AUTO_FILL_V0/brief.md) | 2 tầng | checkpoint sau A9 |
-| A10 | [`A10/`](A10/brief.md) | 2 tầng | Long docs ⭐ |
-| A11 | [`A11/`](A11/brief.md) | 2 tầng | RE-EVAL GATE |
+## Phase B — Chunking & Evaluation
 
-## Phase B — Chunk & eval harness
+- [B1 — mở tài liệu](B1.md)
+- [B2 — mở tài liệu](B2.md)
+- [B3 — mở tài liệu](B3.md)
 
-| ID | Folder |
-|---|---|
-| B1 | [`B1/`](B1/brief.md) |
-| B2 | [`B2/`](B2/brief.md) |
-| B3 | [`B3/`](B3/brief.md) |
+## Phase C — Serve & Security
 
-## Phase C — Serve & secure
+- [C1 — mở tài liệu](C1.md)
+- [C2 — mở tài liệu](C2.md)
+- [C3 — mở tài liệu](C3.md)
+- [C4 — mở tài liệu](C4.md)
+- [C5 — mở tài liệu](C5.md)
+- [C6 — mở tài liệu](C6.md)
+- [C7 — mở tài liệu](C7.md)
+- [C8 — mở tài liệu](C8.md)
 
-| ID | Folder |
-|---|---|
-| C1–C8 | [`C1/`](C1/brief.md) … [`C8/`](C8/brief.md) |
+## Phase D — Agentic
 
-Nổi bật: **C7** = redact + JWT (khác A8 chỉ block).
+- [D1 — mở tài liệu](D1.md)
+- [D2 — mở tài liệu](D2.md)
+- [D3 — mở tài liệu](D3.md)
+- [D4 — mở tài liệu](D4.md)
+- [D5 — mở tài liệu](D5.md)
+- [D6 — mở tài liệu](D6.md)
 
-## Phase D — Agentic minimum
+## Code của checkpoint Auto Fill V0
 
-| ID | Folder |
-|---|---|
-| D1–D6 | [`D1/`](D1/brief.md) … [`D6/`](D6/brief.md) |
+- [`invoice.py`](invoice.py) — code bài thực hành.
+- [`test_invoice.py`](test_invoice.py) — unit tests, vẫn import `invoice` như trước.
 
-## Electives
+## Liên kết hệ thống
 
-Không có folder sẵn. Chỉ mở khi trigger trong `ROADMAP_V2.md` (query transforms sau B2, RAPTOR, …).
+- Lộ trình, thứ tự học và tiến độ: [`roadmap_docs/ROADMAP_V2.md`](../roadmap_docs/ROADMAP_V2.md).
+- System Map: [`roadmap_docs/SYSTEM_MAP.md`](../roadmap_docs/SYSTEM_MAP.md).
+- A11 là gate trước Phase B; B3 trước Phase C; C8 trước Phase D.
+
+**Không đọc tài liệu `OVERVIEW/IMPLEMENTATION` cũ — chúng đã được hợp nhất (A7–A10/Auto Fill) hoặc thay bằng brief đã duyệt (A11–D6).**

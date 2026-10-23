@@ -53,7 +53,7 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 > Lịch sử: A1/A2 pass trước A0; A0 đã pass (học lại 2026-08-17). A4–A7 pass 2026-10.
 > **Thứ tự Phase A còn lại (chốt 2026-10-12):** A8 → A9 → Auto Fill v0 → A10 → A11.
 > **Không cắt session nào** — chỉ xếp lại thứ tự theo "session này mở được dự án nào".
-> Brief checkpoint: `sessions/AUTO_FILL_V0/brief.md` (không ghi dòng pass session). Mục lục: `sessions/INDEX.md`.
+> Brief checkpoint: `sessions/AUTO_FILL_V0.md` (không ghi dòng pass session). Mục lục: `sessions/INDEX.md`.
 
 ---
 
@@ -92,7 +92,7 @@ Tier 3  PAID API FALLBACK      LlamaParse / Azure DI / GPT-4o Vision          (T
 
 #### Checkpoint Auto Fill v0 — learning objectives (không phải session mới)
 
-> Build chen **sau A8 + A9**. Brief: `sessions/AUTO_FILL_V0/brief.md`. **Không** biến A9 thành bài kế toán.
+> Build chen **sau A8 + A9**. Brief: `sessions/AUTO_FILL_V0.md`. **Không** biến A9 thành bài kế toán.
 
 | Mục | Concept (hiểu) | Code (BUILD) | Test chứng minh |
 |---|---|---|---|

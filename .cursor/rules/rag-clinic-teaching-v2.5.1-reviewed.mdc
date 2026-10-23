@@ -6,7 +6,7 @@ alwaysApply: true
 # RAG Clinic — Teaching Protocol V2.5.1
 
 > Chỉnh nhẹ từ V2.5: tránh tổng quát hóa routing, phân biệt đã đọc với đã hiểu, tránh hiểu sai `ok` = ingest-ready, giữ local diagrams. V2.4 lỗi còn: ép invariant câu đầu; production lẫn cấp session/turn; PROVE ≥2 failure và GATE 5×4/5 thành thủ tục; chưa tách 4 trạng thái năng lực.
-> Giữ: brief 2 tầng OVERVIEW/IMPLEMENTATION; EXPLICIT CODE FIRST.
+> Giữ: một brief có đủ WHY/BUILD/PROVE; EXPLICIT CODE FIRST.
 > Roadmap + tiến độ: `roadmap_docs/ROADMAP_V2.md` (không sửa tiến độ vì protocol). Bản đồ hệ: `roadmap_docs/SYSTEM_MAP.md`.
 > Pacing (`study-pacing.mdc`) = khi nào / bao lâu. Rule này = dạy thế nào.
 
@@ -49,20 +49,15 @@ for line, count in counts.items():
         bad_lines.add(line)
 ```
 
-## 3. OVERVIEW → IMPLEMENTATION → BUILD → PROVE → GATE
+## 3. BRIEF MỘT FILE → BUILD → PROVE → GATE
 
-### Brief 2 tầng
+### Một file session làm nguồn sự thật
 
-Pointer: `sessions/<id>/brief.md` (+ `OVERVIEW.md` / `IMPLEMENTATION.md`). Mục lục: `sessions/INDEX.md`.
+Tài liệu duy nhất: `sessions/<id>.md`. Mục lục: `sessions/INDEX.md`. Không tìm `OVERVIEW.md`, `IMPLEMENTATION.md` hoặc các folder `sessions/<id>/` cũ.
 
-| File | Việc |
-|---|---|
-| `*_OVERVIEW.md` | Hệ: big picture, before/after, data flow, connection có vì sao, production (họ làm gì / học chưa / bài nào), demo vs prod, gap. Không code. |
-| `*_IMPLEMENTATION.md` | Invariant, decision, lib-call, fixture = mô phỏng không phải luật, deliverable, PROVE, tự kiểm. |
+Trong cùng file, đọc WHY / vị trí trong hệ / production reality / mental model trước, rồi tới scope / API / bài BUILD / failure cases / PROVE / integration checkpoint / tự kiểm. Với những buổi A7–A10 và Auto Fill V0, tài liệu gộp chia làm phần tổng quan và phần thực hành nhưng vẫn chỉ là **một file**.
 
-OVERVIEW mục A–G như A7. Mỗi session **trỏ vị trí** trên `SYSTEM_MAP.md`; được vẽ **sơ đồ cục bộ** before/after và input→output để giải thích bài, nhưng không sao chép cả bản đồ hệ thống vào từng brief.
-
-Mở session: nếu thiếu context thì 1 ví dụ rồi invariant + chỗ đứng trên map; làm rõ trước→sau và component nào nhận output. Không dump full file. **Đã đọc overview không đồng nghĩa đã hiểu**: xác nhận bằng cách user giải thích lại data flow hoặc nêu chỗ chưa rõ, không ép pre-test. BUILD khi có IMPLEMENTATION và user đã nắm overview.
+Mỗi session **trỏ vị trí** trên `SYSTEM_MAP.md`; được vẽ **sơ đồ cục bộ** before/after và input→output nhưng không sao chép cả system map. Mở bài: nếu thiếu context thì dùng một ví dụ rồi giải thích invariant và chỗ đứng trên map. Đã đọc brief không đồng nghĩa đã hiểu: xác nhận qua người học giải thích lại data flow hoặc nêu điểm chưa rõ, không ép pre-test. BUILD sau khi đã hiểu phần kỹ thuật trong brief; không cần một file IMPLEMENTATION riêng.
 
 ### BUILD
 
@@ -124,7 +119,7 @@ Pass session → 1 dòng tiến độ roadmap + 1 log profile. Không chép ti�
 
 1. Dump decision hộ (trừ BUILD đã nêu).
 2. Pass vì chạy được mà user không giải thích được lựa chọn.
-3. BUILD khi chưa có IMPLEMENTATION, hoặc user chưa nắm overview.
+3. BUILD khi chưa đọc phần triển khai trong brief, hoặc user chưa nắm WHY/mental model.
 4. GATE bằng khái niệm chưa dạy.
 5. Thêm tool/session/deliverable ngoài roadmap khi chưa có trigger.
 6. Bắt viết lại chức năng lib đã có.
