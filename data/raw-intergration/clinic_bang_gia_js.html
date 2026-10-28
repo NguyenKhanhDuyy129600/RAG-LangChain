@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Bảng giá JS render</title>
+</head>
+
+<body>
+  <nav>Clinic SPA</nav>
+  <div id="app">Đang tải bảng giá…</div>
+  <p class="noscript">Trang này render bảng giá bằng JavaScript. markdownify/BeautifulSoup chỉ thấy 'Đang tải'.</p>
+  <script>
+    document.getElementById('app').innerHTML = `
+    <h1>Bảng giá (chỉ thấy khi chạy JS)</h1>
+    <p>Laser CO2: 4.500.000đ</p>
+    <p>HIFU Face 600: 8.900.000đ</p>`;
+  </script>
+  <footer>Copyright Clinic</footer>
+</body>
+
+</html>

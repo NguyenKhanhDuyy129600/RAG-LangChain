@@ -1,0 +1,13 @@
+# Ingestion Ledger — clinic_scan_mo.pdf
+
+| Unit | Species | Tier | Status | Reason | Cost |
+|---|---|---|---|---|---|
+| page-0 | scan | T2 | PASS | - | FREE/sec |
+
+## Summary
+
+- Total units: 1
+- PASS: 1
+- SKIP: 0
+- ERROR: 0
+- UNSUPPORTED: 0

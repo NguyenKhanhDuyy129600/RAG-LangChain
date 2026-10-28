@@ -21,11 +21,11 @@ def write_md_file(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-def page_has_tables(path: Path) -> bool:
-    with pymupdf.open(path) as doc:
-        if doc.page_count == 0:
-            return False
-        return bool(doc[0].find_tables().tables)
+
+def has_tables(file_path: Path, page_num: int) -> bool:
+    with pymupdf.open(file_path) as doc:
+        tab = doc[page_num].find_tables().tables
+        return bool(tab)
 
 
 def probe_pdf(path: Path) -> str:

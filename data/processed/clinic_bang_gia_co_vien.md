@@ -1,3 +1,5 @@
+<!-- page-0 -->
+
 ## BẢNG GIÁ CÓ VIỀN - Lattice (line detection)
 
 Bảng kẻ ô. PyPDF dễ dính cột. Lattice dò đường vector. Giá Laser = 4.500.000 (cẩm nang).

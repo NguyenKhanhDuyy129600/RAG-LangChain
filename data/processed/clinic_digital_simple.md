@@ -1,3 +1,5 @@
+<!-- page-0 -->
+
 **SOP NỘI BỘ — CHECK-IN MÁY HIFU** 
 
 # **Quy trình check-in máy HIFU (1 cột, text layer)** 
