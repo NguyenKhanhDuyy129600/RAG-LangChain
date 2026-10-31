@@ -4,41 +4,42 @@ import pymupdf
 from pathlib import Path
 
 
-def analyze_pii(text: str, analyzer) -> list:
+def analyze_pii(text: str, analyzer, PII_TYPES) -> list:
     results = analyzer.analyze(
         text,
         language="en",
+        entities=PII_TYPES,
         return_decision_process=True,
     )
 
     for result in results:
         explanation = result.analysis_explanation
-
-    print({
-        "text ": text[result.start:result.end],
-        "entity_type": result.entity_type,
-        "start": result.start,
-        "end": result.end,
-        "score": result.score,
-        "recognizer": result.recognition_metadata.get(
-            "recognizer_name"
-        ),
-        "original_score": getattr(
-            explanation, "original_score", None
-        ),
-        "score_context_improvement": getattr(
-            explanation, "score_context_improvement", None
-        ),
-        "supportive_context_word": getattr(
-            explanation, "supportive_context_word", None
-        ),
-        "validation_result": getattr(
-            explanation, "validation_result", None
-        ),
-        "textual_explanation": getattr(
-            explanation, "textual_explanation", None
-        ),
-    })
+        if result.entity_type in PII_TYPES:
+            print({
+                "text ": text[result.start:result.end],
+                "entity_type": result.entity_type,
+                "start": result.start,
+                "end": result.end,
+                "score": result.score,
+                "recognizer": result.recognition_metadata.get(
+                    "recognizer_name"
+                ),
+                "original_score": getattr(
+                    explanation, "original_score", None
+                ),
+                "score_context_improvement": getattr(
+                    explanation, "score_context_improvement", None
+                ),
+                "supportive_context_word": getattr(
+                    explanation, "supportive_context_word", None
+                ),
+                "validation_result": getattr(
+                    explanation, "validation_result", None
+                ),
+                "textual_explanation": getattr(
+                    explanation, "textual_explanation", None
+                ),
+            })
 
     return results
 
@@ -76,8 +77,8 @@ if __name__ == "__main__":
         "SĐT khách hàng: 0901234567",
         "Liên hệ: +84 901 234 567",
         "Hotline: 1800.0000",
+        "Liên hệ: lan.nguyen.demo@gmail.com"
     ]
     for t in samples:
-        result = analyze_pii(t, analyzer)
-        if has_pii(analyze_pii(t, analyzer), PII_TYPES):
-            print(f"{result} \n")
+        result = analyze_pii(t, analyzer, PII_TYPES)
+        print("\n")

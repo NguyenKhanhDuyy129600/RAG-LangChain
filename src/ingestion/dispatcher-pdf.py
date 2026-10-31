@@ -55,6 +55,8 @@ class DispatcherResult:
     skip_reason: str | None
     cost: str
     metadata: IngestMetadata | None = None
+    has_pii: bool
+    mapping_key: Path
 
 
 # =========================================================
@@ -117,7 +119,7 @@ def pii_skip_result(
 
     PUBLIC_HOTLINES = {"1800.0000", "1900.8811"}
 
-    entities = analyze_pii(text, analyzer)
+    entities = analyze_pii(text, analyzer, PII_TYPES)
 
     blocked_entities = []
 
