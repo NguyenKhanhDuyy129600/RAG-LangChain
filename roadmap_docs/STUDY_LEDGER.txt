@@ -25,9 +25,9 @@
   "current_block": {
     "study_day": "2026-10-30",
     "started_at": "2026-10-31T07:39:34",
-    "last_activity_at": "2026-10-31T10:09:50",
-    "elapsed_minutes": 150,
-    "prompt_count": 17
+    "last_activity_at": "2026-10-31T11:44:19",
+    "elapsed_minutes": 244,
+    "prompt_count": 19
   },
   "days": {
     "2026-08-17": {
@@ -326,7 +326,7 @@
       "exercise": null
     },
     "2026-10-30": {
-      "wall_minutes": 203,
+      "wall_minutes": 297,
       "closed_minutes": 53,
       "blocks": 3,
       "warn_level_max": 0,

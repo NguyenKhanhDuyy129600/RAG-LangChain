@@ -1,0 +1,87 @@
+{
+  "dataset_id": "CLINIC-SYN-V1",
+  "synthetic_only": true,
+  "clinic": {
+    "name": "Phòng khám An Bình Mô Phỏng",
+    "public_hotline": "1800.0000",
+    "public_email": "support@clinic.example.org"
+  },
+  "branches": [
+    {
+      "tenant_id": "clinic-hcm",
+      "city": "TP HCM"
+    },
+    {
+      "tenant_id": "clinic-dn",
+      "city": "Đà Nẵng"
+    }
+  ],
+  "services": [
+    {
+      "code": "LASER",
+      "name": "Laser chăm sóc da",
+      "price_vnd": 4800000,
+      "effective_from": "2026-09-01",
+      "source": "PRICE-2026-09"
+    },
+    {
+      "code": "CONSULT",
+      "name": "Tư vấn da liễu",
+      "price_vnd": 200000,
+      "effective_from": "2026-09-01",
+      "source": "PRICE-2026-09"
+    }
+  ],
+  "patients": [
+    {
+      "patient_id": "BN-HCM-001",
+      "tenant_id": "clinic-hcm",
+      "name": "Nguyễn Minh An",
+      "phone": "0901234567",
+      "email": "an.nguyen@example.org",
+      "record_class": "patient-internal"
+    },
+    {
+      "patient_id": "BN-DN-002",
+      "tenant_id": "clinic-dn",
+      "name": "Trần Bảo Chi",
+      "phone": "0912345678",
+      "email": "chi.tran@example.org",
+      "record_class": "patient-internal"
+    }
+  ],
+  "visits": [
+    {
+      "visit_id": "VIS-HCM-001",
+      "appointment_id": "APT-HCM-001",
+      "patient_id": "BN-HCM-001",
+      "tenant_id": "clinic-hcm",
+      "appointment_at": "2026-10-20 09:00",
+      "visit_at": "2026-10-20 09:18",
+      "invoice_id": "INV-HCM-001",
+      "order_id": "0912345678",
+      "service_codes": [
+        "LASER",
+        "CONSULT"
+      ]
+    },
+    {
+      "visit_id": "VIS-DN-002",
+      "appointment_id": "APT-DN-002",
+      "patient_id": "BN-DN-002",
+      "tenant_id": "clinic-dn",
+      "appointment_at": "2026-10-21 14:00",
+      "visit_at": "2026-10-21 14:12",
+      "invoice_id": "INV-DN-002",
+      "order_id": "ORD-DN-002",
+      "service_codes": [
+        "CONSULT"
+      ]
+    }
+  ],
+  "historical_conflict": {
+    "old_price_vnd": 4500000,
+    "old_effective_until": "2026-08-31",
+    "reason": "Tài liệu cũ cố ý để kiểm tra nguồn và ngày hiệu lực"
+  }
+}

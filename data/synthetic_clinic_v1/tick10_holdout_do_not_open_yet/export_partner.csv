@@ -1,0 +1,3 @@
+﻿tenant_id,appointment_id,patient_id,name,phone,visit_note,slot
+clinic-hcm,APT-HCM-001,BN-HCM-001,Nguyễn Minh An,0901234567,Tư vấn chăm sóc da,2026-11-03 09:00
+clinic-dn,APT-DN-002,BN-DN-002,Trần Bảo Chi,0912345678,Tư vấn da liễu,2026-11-03 14:00

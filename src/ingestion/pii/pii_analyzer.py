@@ -47,5 +47,3 @@ def configure_analyzer(analyzer):
 
 def create_analyzer() -> AnalyzerEngine:
     return configure_analyzer(AnalyzerEngine())
-
-# if __name__ ==  "__main__":

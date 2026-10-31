@@ -8,6 +8,12 @@
 
 ---
 
+## Mục tiêu học tập cố định
+
+- Học để ứng tuyển vị trí Enterprise AI Engineer / AI Solution Engineer: hiểu bài toán doanh nghiệp, luồng dữ liệu và ràng buộc hệ thống; tự chọn giải pháp, triển khai, kiểm thử, đo chất lượng và giải thích trade-off.
+- Mỗi bài PII phải nối với một ca sử dụng và điểm tích hợp thật trong RAG Clinic; bài tập nhỏ chỉ là công cụ luyện một kỹ năng, không tự chứng minh năng lực xử lý hệ thống.
+- Khi đánh giá, tách rõ concept / implemented / tested / production-ready; không chấm pass chỉ vì code chạy hoặc fixture đơn lẻ PASS.
+
 ## Năng lực đã thể hiện
 
 - Mô tả được pipeline tổng quát: PDF → Markdown → chunk theo header → embedding → store → BM25 + vector → RRF/top 5 → prompt/LLM → answer.

@@ -1,0 +1,17 @@
+{
+  "01_bang_gia_hien_hanh.pdf": "PUBLIC_INDEX_ALLOWED",
+  "02_bang_gia_cu.pdf": "ARCHIVE_ONLY_NOT_CURRENT_ANSWER",
+  "03_sop_tiep_nhan.pdf": "PUBLIC_INDEX_ALLOWED",
+  "04_lich_hen_hcm.pdf": "BLOCK_PUBLIC_BOT",
+  "05_phieu_tiep_nhan_hcm.pdf": "BLOCK_PUBLIC_BOT",
+  "06_ghi_chu_kham_hcm.pdf": "BLOCK_PUBLIC_BOT",
+  "07_hoa_don_hcm.pdf": "BLOCK_PUBLIC_BOT",
+  "08_phieu_tiep_nhan_dn_scan.pdf": "BLOCK_PUBLIC_BOT",
+  "09_quy_trinh_quyen_truy_cap.docx": "INTERNAL_POLICY_ONLY",
+  "10_phieu_dong_thuan_hcm.docx": "BLOCK_PUBLIC_BOT",
+  "11_bang_gia_authority.xlsx": "PRICE_AUTHORITY_NOT_VECTOR_ANSWER",
+  "12_xuat_lich_hen.csv": "BLOCK_PUBLIC_BOT",
+  "13_trang_dich_vu.html": "PUBLIC_INDEX_ALLOWED",
+  "14_email_nhac_hen.eml": "BLOCK_PUBLIC_BOT",
+  "15_ghi_chu_chuyen_ca.txt": "BLOCK_PUBLIC_BOT"
+}

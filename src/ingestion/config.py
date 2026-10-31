@@ -17,7 +17,7 @@ def _resolve_path(raw: str | None, default: str) -> str:
 
 class Settings:
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-    OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL")
+    OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL")      
     EMBEDDINGS_MODEL = os.getenv("EMBEDDINGS_MODEL")
     LLM_MODEL = os.getenv("LLM_MODEL")
     MEDIUM_LLM_MODEL = os.getenv("MEDIUM_LLM_MODEL")
