@@ -1,5 +1,5 @@
 from presidio_analyzer import AnalyzerEngine
-
+from ingestion.normalized_document import NormalizedDocument
 import os
 
 os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
@@ -14,9 +14,9 @@ import pymupdf
 import pymupdf4llm
 
 from docling.document_converter import DocumentConverter
-
-from ingestion.ocr import to_nfc, ocr_scan
-from ingestion.pii import analyze_pii, has_pii, configure_analyzer
+from ingestion.pii.pii_validator import validate_candidate
+from ingestion.ocr import ocr_scan
+from ingestion.pii.pii_analyzer import analyze_pii, configure_analyzer
 from ingestion.quality import IngestMetadata, quality_check
 from ingestion.common import (
     cal_md,
@@ -51,12 +51,12 @@ class DispatcherResult:
     species: str
     tier: str
     ok: bool
-    markdown: str | None
+    document: NormalizedDocument | None
     skip_reason: str | None
     cost: str
+    has_pii: bool = False
+    mapping_key: Path | None = None
     metadata: IngestMetadata | None = None
-    has_pii: bool
-    mapping_key: Path
 
 
 # =========================================================
@@ -93,17 +93,35 @@ def docling_to_markdown(
     path: Path,
     page_num: int,
     converter: DocumentConverter,
-) -> str:
-    try:
+) -> NormalizedDocument:
+
         result = converter.convert(
             path,
             page_range=(page_num + 1, page_num + 1),
         )
-        return result.document.export_to_markdown()
 
-    except Exception as e:
-        print(f"Docling error page-{page_num}: {type(e).__name__}")
-        return ""
+        markdown = result.document.export_to_markdown()
+
+        return NormalizedDocument(
+            markdown, str(path), page_num, "docling"  
+        )
+
+
+def pymupdf4llm_to_document(
+    path: Path,
+    page_num: int,
+) -> NormalizedDocument:
+    raw = pymupdf4llm.to_markdown(
+        str(path),
+        pages=[page_num],
+    )
+    if not isinstance(raw, str):
+        raise TypeError(
+            f"pymupdf4llm returned {type(raw).__name__}, expected str"
+        )
+    return NormalizedDocument(
+        raw, str(path), page_num, "pymupdf4llm"
+    )
 
 
 def pii_skip_result(
@@ -119,7 +137,7 @@ def pii_skip_result(
 
     PUBLIC_HOTLINES = {"1800.0000", "1900.8811"}
 
-    entities = analyze_pii(text, analyzer, PII_TYPES)
+    entities = analyze_pii(text, analyzer, list(PII_TYPES))
 
     blocked_entities = []
 
@@ -132,6 +150,19 @@ def pii_skip_result(
             "Detected:", repr(text[entity.start:entity.end])
         )
         detected = text[entity.start:entity.end]
+        validation = validate_candidate(text, entity)
+
+        if validation is not None:
+            print(
+                "Validation:",
+                entity.entity_type,
+                validation.status,
+                validation.detail,
+                validation.reason,
+            )
+        else:
+            print("Validation: NOT_SUPPORTED", entity.entity_type)
+        
 
         if (
             entity.entity_type == "PHONE_NUMBER"
@@ -199,7 +230,7 @@ def dispatch_pdf(
 
     if species == "scan":
         scan_content = ocr_scan(path, page_num, converter)
-        nfc = to_nfc(scan_content)
+        nfc = scan_content.text
 
         if not nfc.strip():
             return DispatcherResult(
@@ -235,7 +266,7 @@ def dispatch_pdf(
 
         return DispatcherResult(
             path.name, unit, species,
-            "T2", True, nfc,
+            "T2", True, scan_content,
             None, "FREE/sec",
             metadata=meta,
         )
@@ -248,10 +279,10 @@ def dispatch_pdf(
 
         # PDF có bảng -> Docling
         if has_tables(path, page_num):
-            t2_md = docling_to_markdown(
+            document = docling_to_markdown(
                 path, page_num, converter
             )
-
+            t2_md = document.text
             if not gate_markdown(t2_md):
                 return DispatcherResult(
                     path.name, unit, species,
@@ -286,16 +317,14 @@ def dispatch_pdf(
 
             return DispatcherResult(
                 path.name, unit, species,
-                "T2", True, t2_md,
+                "T2", True, document,
                 None, "FREE/sec",
                 metadata=meta,
             )
 
         # Không có bảng -> PyMuPDF4LLM
-        t1_md = pymupdf4llm.to_markdown(
-            str(path),
-            pages=[page_num],
-        )
+        document = pymupdf4llm_to_document(path, page_num)
+        t1_md = document.text
 
         if gate_markdown(t1_md):
 
@@ -326,16 +355,16 @@ def dispatch_pdf(
 
             return DispatcherResult(
                 path.name, unit, species,
-                "T1", True, t1_md,
+                "T1", True, document,
                 None, "FREE/ms",
                 metadata=meta,
             )
 
         # T1 không đạt -> fallback Docling
-        t2_md = docling_to_markdown(
+        document = docling_to_markdown(
             path, page_num, converter
         )
-
+        t2_md = document.text
         if gate_markdown(t2_md):
 
             blocked = pii_skip_result(
@@ -365,7 +394,7 @@ def dispatch_pdf(
 
             return DispatcherResult(
                 path.name, unit, species,
-                "T2", True, t2_md,
+                "T2", True, document,
                 None, "FREE/sec",
                 metadata=meta,
             )
@@ -504,10 +533,10 @@ def build_ledger(
                     )
 
                     # Chỉ gom trang đã PASS
-                    if result.ok and result.markdown:
+                    if result.ok and result.document:
                         contents.append(
                             f"<!-- page-{page_num} -->\n\n"
-                            f"{result.markdown}"
+                            f"{result.document.text}"
                         )
 
                     rows.append({

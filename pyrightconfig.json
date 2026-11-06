@@ -5,7 +5,6 @@
   "stubPath": "typings",
   "extraPaths": ["src"],
   "useLibraryCodeForTypes": true,
-  "typeCheckingMode": "off",
-  "exclude": ["venv", "**/venv", "rag-clinic"],
-  "ignore": ["src"]
+  "typeCheckingMode": "standard",
+  "exclude": ["venv", "**/venv", "rag-clinic"]
 }

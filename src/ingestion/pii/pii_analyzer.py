@@ -1,4 +1,4 @@
-# load text in pdf file
+# Detect PII candidates from extracted text
 
 from presidio_analyzer import AnalyzerEngine
 from presidio_analyzer.predefined_recognizers import PhoneRecognizer

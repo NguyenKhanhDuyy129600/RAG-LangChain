@@ -17,19 +17,3 @@ EMAIL_CANDIDATES = [
     "duy@example.invalid",
 ]
 
-
-if __name__ == "__main__":
-
-    from email_validator import validate_email, EmailNotValidError
-
-    email = "this-user-should-not-exist-123456@gmail.com"
-
-    try:
-        result = validate_email(
-            email,
-            check_deliverability=True
-        )
-        print("Valid:", result.normalized)
-
-    except EmailNotValidError as exc:
-        print("Invalid:", exc)

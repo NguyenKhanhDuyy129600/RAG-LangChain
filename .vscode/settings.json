@@ -1,124 +1,125 @@
 {
-  "python.envFile": "${workspaceFolder}/.env",
-  "python.defaultInterpreterPath": "${workspaceFolder}/venv/Scripts/python.exe",
-  "python.pythonPath": "${workspaceFolder}/venv/Scripts/python.exe",
-  "python.venvPath": "${workspaceFolder}",
-  "python.terminal.activateEnvironment": true,
-  "workbench.statusBar.visible": true,
-  "python.analysis.extraPaths": [
-    "${workspaceFolder}/src"
-  ],
-  "python.analysis.stubPath": "${workspaceFolder}/typings",
-  "python.analysis.useLibraryCodeForTypes": true,
-  "python.analysis.indexing": true,
-  "python.analysis.packageIndexDepths": [
-    {
-      "name": "pymupdf",
-      "depth": 2,
-      "includeAllSymbols": true
-    }
-  ],
-  "python.terminal.executeInFileDir": false,
-  "terminal.integrated.cwd": "${workspaceFolder}",
-  "terminal.integrated.env.windows": {
-    "PYTHONPATH": "${workspaceFolder}/src"
-  },
-  "livePreview.defaultPreviewPath": "/data/raw/A6/clinic_chinh_sach_dat_huy.html",
-  "python.languageServer": "None",
-  "git.ignoreLimitWarning": true,
-  "editor.acceptSuggestionOnEnter": "on",
-  "editor.tabCompletion": "on",
-  "editor.suggest.selectionMode": "always",
-  "editor.suggestOnTriggerCharacters": false,
-  "editor.quickSuggestions": {
-    "other": "off",
-    "comments": "off",
-    "strings": "off"
-  },
-  "editor.suggest.snippetsPreventQuickSuggestions": false,
-  "editor.inlineSuggest.enabled": false,
-  "editor.inlineSuggest.edits.showCollapsed": true,
-  "editor.inlineSuggest.showToolbar": "always",
-  "editor.inlineSuggest.suppressSuggestions": false,
-  "basedpyright.analysis.typeCheckingMode": "off",
-  "python.analysis.typeCheckingMode": "off",
-  "python.analysis.diagnosticMode": "openFilesOnly",
-  "python.analysis.ignore": [
-    "**/src/**"
-  ],
-  "cursorpyright.analysis.typeCheckingMode": "off",
-  "cursorpyright.analysis.stubPath": "${workspaceFolder}/typings",
-  "cursorpyright.analysis.useLibraryCodeForTypes": true,
-  "cursorpyright.analysis.indexing": true,
-  "cursorpyright.analysis.ignore": [
-    "**/src/**"
-  ],
-  "cursorpyright.analysis.diagnosticSeverityOverrides": {
-    "reportReturnType": "none",
-    "reportArgumentType": "none",
-    "reportAssignmentType": "none",
-    "reportOptionalMemberAccess": "none",
-    "reportAttributeAccessIssue": "none",
-    "reportCallIssue": "none",
-    "reportIndexIssue": "none",
-    "reportOperatorIssue": "none",
-    "reportGeneralTypeIssues": "none",
-    "reportMissingImports": "none",
-    "reportUndefinedVariable": "none",
-    "reportUnusedVariable": "none",
-    "reportUnusedImport": "none"
-  },
-  "cursorpyright.analysis.packageIndexDepths": [
-    {
-      "name": "pymupdf",
-      "depth": 2,
-      "includeAllSymbols": true
-    }
-  ],
-  "python.analysis.autoImportCompletions": false,
-  "cursorpyright.analysis.autoImportCompletions": false,
-  "python.analysis.exclude": [
-    "**/venv",
-    "**/venv/**",
-    "**/.venv",
-    "**/.venv/**",
-    "**/data"
-  ],
-  "cursorpyright.analysis.exclude": [
-    "**/venv",
-    "**/venv/**",
-    "**/.venv",
-    "**/.venv/**"
-  ],
-  "basedpyright.analysis.exclude": [
-    "**/venv",
-    "**/venv/**",
-    "**/.venv",
-    "**/.venv/**"
-  ],
-  "files.watcherExclude": {
-    "**/venv/**": true,
-    "**/.venv/**": true,
-    "**/.git/objects/**": true,
-    "**/.git/subtree-cache/**": true,
-    "**/node_modules/**": true,
-    "**/data/**": true
-  },
-  "[python]": {
-    "editor.quickSuggestions": {
-      "other": false,
-      "comments": false,
-      "strings": false
-    },
-    "editor.suggestOnTriggerCharacters": false,
-    "editor.hover.enabled": "on"
-  },
-  "python.pyrefly.disableTypeErrors": true,
-  "python.pyrefly.typeCheckingMode": "off",
-  "python.pyrefly.displayTypeErrors": "force-off",
-  "python.testing.pytestArgs": [
-    "src"
-  ],
-  "python.testing.unittestEnabled": false,
-  "python.testing.pytestEnabled": true
+	"python.envFile": "${workspaceFolder}/.env",
+	"python.defaultInterpreterPath": "${workspaceFolder}/venv/Scripts/python.exe",
+	"python.pythonPath": "${workspaceFolder}/venv/Scripts/python.exe",
+	"python.venvPath": "${workspaceFolder}",
+	"python.terminal.activateEnvironment": true,
+	"workbench.statusBar.visible": true,
+	"python.analysis.extraPaths": [
+		"${workspaceFolder}/src"
+	],
+	"python.analysis.stubPath": "${workspaceFolder}/typings",
+	"python.analysis.useLibraryCodeForTypes": true,
+	"python.analysis.indexing": true,
+	"python.analysis.packageIndexDepths": [
+		{
+			"name": "pymupdf",
+			"depth": 2,
+			"includeAllSymbols": true
+		}
+	],
+	"python.terminal.executeInFileDir": false,
+	"terminal.integrated.cwd": "${workspaceFolder}",
+	"terminal.integrated.env.windows": {
+		"PYTHONPATH": "${workspaceFolder}/src"
+	},
+	"livePreview.defaultPreviewPath": "/data/raw/A6/clinic_chinh_sach_dat_huy.html",
+	"python.languageServer": "None",
+	"git.ignoreLimitWarning": true,
+	"editor.acceptSuggestionOnEnter": "on",
+	"editor.tabCompletion": "on",
+	"editor.suggest.selectionMode": "always",
+	"editor.suggestOnTriggerCharacters": true,
+	"editor.quickSuggestions": {
+		"other": "off",
+		"comments": "off",
+		"strings": "off"
+	},
+	"editor.suggest.snippetsPreventQuickSuggestions": false,
+	"editor.inlineSuggest.enabled": false,
+	"editor.inlineSuggest.edits.showCollapsed": true,
+	"editor.inlineSuggest.showToolbar": "always",
+	"editor.inlineSuggest.suppressSuggestions": false,
+	"basedpyright.analysis.typeCheckingMode": "off",
+	"python.analysis.typeCheckingMode": "off",
+	"python.analysis.diagnosticMode": "openFilesOnly",
+	"python.analysis.ignore": [
+		"**/src/**"
+	],
+	"cursorpyright.analysis.typeCheckingMode": "off",
+	"cursorpyright.analysis.stubPath": "${workspaceFolder}/typings",
+	"cursorpyright.analysis.useLibraryCodeForTypes": true,
+	"cursorpyright.analysis.indexing": true,
+	"cursorpyright.analysis.ignore": [
+		"**/src/**"
+	],
+	"cursorpyright.analysis.diagnosticSeverityOverrides": {
+		"reportReturnType": "none",
+		"reportArgumentType": "none",
+		"reportAssignmentType": "none",
+		"reportOptionalMemberAccess": "none",
+		"reportAttributeAccessIssue": "none",
+		"reportCallIssue": "none",
+		"reportIndexIssue": "none",
+		"reportOperatorIssue": "none",
+		"reportGeneralTypeIssues": "none",
+		"reportMissingImports": "none",
+		"reportUndefinedVariable": "none",
+		"reportUnusedVariable": "none",
+		"reportUnusedImport": "none"
+	},
+	"cursorpyright.analysis.packageIndexDepths": [
+		{
+			"name": "pymupdf",
+			"depth": 2,
+			"includeAllSymbols": true
+		}
+	],
+	"python.analysis.autoImportCompletions": false,
+	"cursorpyright.analysis.autoImportCompletions": false,
+	"python.analysis.exclude": [
+		"**/venv",
+		"**/venv/**",
+		"**/.venv",
+		"**/.venv/**",
+		"**/data"
+	],
+	"cursorpyright.analysis.exclude": [
+		"**/venv",
+		"**/venv/**",
+		"**/.venv",
+		"**/.venv/**"
+	],
+	"basedpyright.analysis.exclude": [
+		"**/venv",
+		"**/venv/**",
+		"**/.venv",
+		"**/.venv/**"
+	],
+	"files.watcherExclude": {
+		"**/venv/**": true,
+		"**/.venv/**": true,
+		"**/.git/objects/**": true,
+		"**/.git/subtree-cache/**": true,
+		"**/node_modules/**": true,
+		"**/data/**": true
+	},
+	"[python]": {
+		"editor.renderValidationDecorations": "off",
+		"editor.quickSuggestions": {
+			"other": true,
+			"comments": false,
+			"strings": false
+		},
+		"editor.suggestOnTriggerCharacters": true,
+		"editor.hover.enabled": "on"
+	},
+	"python.pyrefly.disableTypeErrors": true,
+	"python.pyrefly.typeCheckingMode": "off",
+	"python.pyrefly.displayTypeErrors": "force-off",
+	"python.testing.pytestArgs": [
+		"src"
+	],
+	"python.testing.unittestEnabled": false,
+	"python.testing.pytestEnabled": true
 }
