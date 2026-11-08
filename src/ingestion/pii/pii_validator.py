@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from enum import Enum
 
 
-class StatusResult(str, Enum):
+class ValidateStatus(str, Enum):
     VALID = "VALID"
     INVALID = "INVALID"
 
@@ -23,7 +23,7 @@ class EmailDetail(BaseModel):
 
 
 class ValidateCandidateResult(BaseModel):
-    status: StatusResult
+    status: ValidateStatus
     normalized: Optional[str] = None
     detail: PhoneDetail | EmailDetail | None = None
     reason: Optional[list[str]] = None
@@ -34,14 +34,14 @@ def validate_email(text, candidate) -> ValidateCandidateResult:
     try:
         validated = validate_email_address(value, check_deliverability=False)
         return ValidateCandidateResult(
-            status=StatusResult.VALID,
+            status=ValidateStatus.VALID,
             normalized=validated.normalized,
             detail=EmailDetail(syntax_valid=True),
             reason=None,
         )
     except EmailNotValidError:
         return ValidateCandidateResult(
-            status=StatusResult.INVALID,
+            status=ValidateStatus.INVALID,
             normalized=None,
             detail=EmailDetail(syntax_valid=False),
             reason=["EMAIL_INVALID_SYNTAX"],
@@ -55,7 +55,7 @@ def validate_phone(text: str, candidate) -> ValidateCandidateResult:
 
     except phonenumbers.NumberParseException:
         return ValidateCandidateResult(
-            status=StatusResult.INVALID,
+            status=ValidateStatus.INVALID,
             normalized=None,
             detail=None,
             reason=["PHONE_PARSE_ERROR"],
@@ -69,7 +69,7 @@ def validate_phone(text: str, candidate) -> ValidateCandidateResult:
     )
 
     if is_valid:
-        status = StatusResult.VALID
+        status = ValidateStatus.VALID
         normalized = phonenumbers.format_number(
             num,
             phonenumbers.PhoneNumberFormat.E164,
@@ -77,7 +77,7 @@ def validate_phone(text: str, candidate) -> ValidateCandidateResult:
         reason = None
 
     else:
-        status = StatusResult.INVALID
+        status = ValidateStatus.INVALID
         normalized = None
 
         if not is_possible:
