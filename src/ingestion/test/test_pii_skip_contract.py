@@ -11,7 +11,7 @@ from ingestion.pii.pii_validator import StatusResult, ValidateCandidateResult, v
 
 
 def load_dispatcher():
-    path = Path(__file__).resolve().parents[1] / "dispatcher-pdf.py"
+    path = Path(__file__).resolve().parents[1] / "dispatcher_pdf.py"
     spec = importlib.util.spec_from_file_location("dispatcher_pdf", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

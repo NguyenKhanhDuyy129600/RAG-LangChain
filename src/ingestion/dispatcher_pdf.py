@@ -39,6 +39,42 @@ PII_TYPES = {
     "CREDIT_CARD",
 }
 
+# SoT clinic public contacts — compare bằng dạng chuẩn hóa, không so raw span.
+PUBLIC_HOTLINES = {"1800.0000", "1900.8811"}
+PUBLIC_EMAILS = {"support@clinic.example.org"}
+
+
+def _phone_digits(value: str) -> str:
+    return "".join(ch for ch in value if ch.isdigit())
+
+
+PUBLIC_HOTLINE_DIGITS = {
+    _phone_digits(item) for item in PUBLIC_HOTLINES
+}
+PUBLIC_EMAILS_NORMALIZED = {
+    item.strip().lower() for item in PUBLIC_EMAILS
+}
+
+
+def _is_public_allowlisted(
+    entity_type: str,
+    detected: str,
+    validation,
+) -> bool:
+    if entity_type == "PHONE_NUMBER":
+        candidates = {_phone_digits(detected)}
+        if validation is not None and validation.normalized:
+            candidates.add(_phone_digits(validation.normalized))
+        return bool(candidates & PUBLIC_HOTLINE_DIGITS)
+
+    if entity_type == "EMAIL_ADDRESS":
+        candidates = {detected.strip().lower()}
+        if validation is not None and validation.normalized:
+            candidates.add(validation.normalized.strip().lower())
+        return bool(candidates & PUBLIC_EMAILS_NORMALIZED)
+
+    return False
+
 
 # =========================================================
 # RESULT MODEL
@@ -135,8 +171,6 @@ def pii_skip_result(
     pii_types,
 ) -> DispatcherResult | None:
 
-    PUBLIC_HOTLINES = {"1800.0000", "1900.8811"}
-
     entities = analyze_pii(text, analyzer, list(PII_TYPES))
 
     blocked_entities = []
@@ -162,11 +196,11 @@ def pii_skip_result(
             )
         else:
             print("Validation: NOT_SUPPORTED", entity.entity_type)
-        
 
-        if (
-            entity.entity_type == "PHONE_NUMBER"
-            and detected in PUBLIC_HOTLINES
+        if _is_public_allowlisted(
+            entity.entity_type,
+            detected,
+            validation,
         ):
             continue
 

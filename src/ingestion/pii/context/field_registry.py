@@ -15,6 +15,7 @@ class LabelMatch:
     start: int
     end: int
 
+PII_ALLOWLIST: 
 
 FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
     "clinic_booking": (
@@ -35,6 +36,17 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
                 "liên hệ",
                 "hotline",
                 "sđt",
+            ),
+        ),
+        FieldRule(
+            role="CLINIC_HOTLINE",
+            aliases=(
+                "hotline khiếu nại",
+                "hotline marketing",
+                "hotline đặt lịch",
+                "hotline đặt hifu",
+                "hotline hifu",
+                "hotline",
             ),
         ),
         FieldRule(
