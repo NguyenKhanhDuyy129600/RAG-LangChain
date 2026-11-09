@@ -15,7 +15,11 @@ class LabelMatch:
     start: int
     end: int
 
-PII_ALLOWLIST: 
+# Số công khai đã xác minh (không allowlist chỉ vì label "Hotline").
+PII_ALLOWLIST: set[str] = {
+    "1800.0000",
+    "1900.8811",
+}
 
 FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
     "clinic_booking": (
@@ -24,29 +28,29 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
             aliases=(
                 "số điện thoại khách",
                 "điện thoại liên hệ",
-                "hotline khiếu nại",
-                "hotline marketing",
-                "hotline đặt lịch",
-                "hotline đặt hifu",
                 "số điện thoại",
-                "hotline hifu",
                 "sđt khách",
                 "điện thoại",
                 "đin thoi",
                 "liên hệ",
-                "hotline",
-                "sđt",
+                "phone",
+                "contact",
+                "number",
             ),
         ),
         FieldRule(
-            role="CLINIC_HOTLINE",
+            role="CONTACT_EMAIL",
             aliases=(
-                "hotline khiếu nại",
-                "hotline marketing",
-                "hotline đặt lịch",
-                "hotline đặt hifu",
-                "hotline hifu",
-                "hotline",
+                "địa chỉ email khách",
+                "email liên hệ",
+                "email khách",
+                "địa chỉ email",
+                "địa chỉ mail",
+                "thư điện tử",
+                "thư diện tử",
+                "e-mail",
+                "email",
+                "mail",
             ),
         ),
         FieldRule(
@@ -66,6 +70,26 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
                 "lịch hẹn",
                 "file-id",
                 "mã đơn",
+            ),
+        ),
+        FieldRule(
+            role="CUSTOMER_NAME",
+            aliases=(
+                "họ và tên khách hàng",
+                "họ tên khách hàng",
+                "tên khách hàng",
+                "họ và tên khách",
+                "họ tên khách",
+                "tên bệnh nhân",
+                "họ và tên",
+                "khách hàng",
+                "bệnh nhân",
+                "họ tên",
+                "tên khách",
+                "full name",
+                "patient name",
+                "customer name",
+                "name",
             ),
         ),
     ),

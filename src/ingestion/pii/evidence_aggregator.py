@@ -93,6 +93,25 @@ def aggregate_candidate_evidence(
         validation.status == ValidateStatus.INVALID
     )
 
+    if validation.status == ValidateStatus.NOT_APPLICABLE:
+        if entity_matches_role:
+            return EvidenceAssessment(
+                evidence=evidence,
+                status=EvidenceStatus.SUPPORTED,
+                resolved_role=role,
+                reasons=(
+                    "NON_DETERMINISTIC_ENTITY_SUPPORTED_BY_CONTEXT",
+                ),
+            )
+
+        return EvidenceAssessment(
+            evidence=evidence,
+            status=EvidenceStatus.CONFLICT,
+            resolved_role=None,
+            reasons=(
+                "NON_DETERMINISTIC_ENTITY_CONFLICTS_WITH_FIELD_ROLE",
+            ),
+        )
     # Happy path:
     # PHONE_NUMBER + VALID + CONTACT_PHONE.
     if entity_matches_role and validation_is_valid:

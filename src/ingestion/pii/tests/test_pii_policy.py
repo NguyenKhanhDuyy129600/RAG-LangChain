@@ -77,16 +77,40 @@ def test_supported_booking_reference_keeps():
     assert result.action == PIIAction.KEEP
 
 
-def test_contradicted_with_role_reviews():
+def test_contradicted_safe_role_keeps():
     result = policy_decision(
         _assessment(
             status=EvidenceStatus.CONTRADICTED,
             resolved_role="BOOKING_REFERENCE",
         )
     )
-    assert result.action == PIIAction.REVIEW
+    assert result.action == PIIAction.KEEP
     assert result.role == "BOOKING_REFERENCE"
-    assert result.reason == "NEED_REVIEW"
+    assert result.reason == "CONTRADICTED_SAFE_ROLE"
+
+
+def test_supported_clinic_hotline_keeps():
+    result = policy_decision(
+        _assessment(
+            status=EvidenceStatus.SUPPORTED,
+            resolved_role="CLINIC_HOTLINE",
+        )
+    )
+    assert result.action == PIIAction.KEEP
+    assert result.role == "CLINIC_HOTLINE"
+    assert result.reason == "SUPPORTED"
+
+
+def test_supported_contact_email_tokenizes():
+    result = policy_decision(
+        _assessment(
+            status=EvidenceStatus.SUPPORTED,
+            resolved_role="CONTACT_EMAIL",
+        )
+    )
+    assert result.action == PIIAction.TOKENIZE
+    assert result.role == "CONTACT_EMAIL"
+    assert result.reason == "SUPPORTED"
 
 
 def test_missing_role_reviews():

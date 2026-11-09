@@ -13,6 +13,7 @@ class PIIAction(str, Enum):
 ROLE_POLICY_ACTION: dict[str, PIIAction] = {
     "CONTACT_PHONE": PIIAction.TOKENIZE,
     "CONTACT_EMAIL": PIIAction.TOKENIZE,
+    "CUSTOMER_NAME": PIIAction.TOKENIZE,
     "BOOKING_REFERENCE": PIIAction.KEEP,
 }
 

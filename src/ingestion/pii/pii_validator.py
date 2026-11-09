@@ -11,6 +11,7 @@ from enum import Enum
 class ValidateStatus(str, Enum):
     VALID = "VALID"
     INVALID = "INVALID"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
 class PhoneDetail(BaseModel):
@@ -96,14 +97,37 @@ def validate_phone(text: str, candidate) -> ValidateCandidateResult:
         reason=reason,
     )
 
+def validate_person(
+    text: str,
+    candidate,
+) -> ValidateCandidateResult:
+    value = text[candidate.start:candidate.end].strip()
+
+    if value == "":
+        return ValidateCandidateResult(
+            status=ValidateStatus.INVALID,
+            normalized=None,
+            detail=None,
+            reason=["PERSON_EMPTY"],
+        )
+
+    return ValidateCandidateResult(
+        status=ValidateStatus.NOT_APPLICABLE,
+        normalized=None,
+        detail=None,
+        reason=["NO_DETERMINISTIC_PERSON_VALIDATOR"],
+    )
+
+
 VALIDATORS = {
     "PHONE_NUMBER": validate_phone,
     "EMAIL_ADDRESS": validate_email,
+    "PERSON": validate_person,
 }
 
 
 def validate_candidate(text, candidate) -> ValidateCandidateResult | None:
-    validator = VALIDATORS.get(candidate.entity_type)
+    validator = VALIDATORS.get(candidate.entity_type)   
 
     if validator is None: 
         return None
