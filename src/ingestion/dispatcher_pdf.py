@@ -17,6 +17,8 @@ from docling.document_converter import DocumentConverter
 from ingestion.pii.pii_validator import validate_candidate
 from ingestion.ocr import ocr_scan
 from ingestion.pii.pii_analyzer import analyze_pii, configure_analyzer
+from ingestion.pii.pii_mapping_store import TokenMappingStore
+from ingestion.pii.pii_pipeline import process_pii_document
 from ingestion.quality import IngestMetadata, quality_check
 from ingestion.common import (
     cal_md,
@@ -92,7 +94,7 @@ class DispatcherResult:
     skip_reason: str | None
     cost: str
     has_pii: bool = False
-    mapping_key: Path | None = None
+    mapping_key: str | None = None
     metadata: IngestMetadata | None = None
 
 
@@ -168,16 +170,23 @@ def skip_result(
     tier: str,
     reason: str,
     cost: str,
+    *,
+    has_pii: bool = False,
+    mapping_key: str | None = None,
+    metadata: IngestMetadata | None = None,
 ) -> DispatcherResult:
     return DispatcherResult(
-        path.name,
-        f"page-{page_num}",
-        species,
-        tier,
-        False,
-        None,
-        reason,
-        cost,
+        source=path.name,
+        unit=f"page-{page_num}",
+        species=species,
+        tier=tier,
+        ok=False,
+        document=None,
+        skip_reason=reason,
+        cost=cost,
+        has_pii=has_pii,
+        mapping_key=mapping_key,
+        metadata=metadata,
     )
 
 
@@ -189,72 +198,77 @@ def ok_result(
     document: NormalizedDocument,
     cost: str,
     metadata: IngestMetadata,
+    *,
+    has_pii: bool = False,
+    mapping_key: str | None = None,
 ) -> DispatcherResult:
     return DispatcherResult(
-        path.name,
-        f"page-{page_num}",
-        species,
-        tier,
-        True,
-        document,
-        None,
-        cost,
+        source=path.name,
+        unit=f"page-{page_num}",
+        species=species,
+        tier=tier,
+        ok=True,
+        document=document,
+        skip_reason=None,
+        cost=cost,
+        has_pii=has_pii,
+        mapping_key=mapping_key if mapping_key is not None else metadata.mapping_key,
         metadata=metadata,
     )
 
 
-def pii_skipped(
-    text: str,
-    path: Path,
-    species: str,
-    tier: str,
-    cost: str,
-    page_num: int,
-    analyzer,
-    pii_types,
-) -> DispatcherResult | None:
+# def pii_skipped(
+#     text: str,
+#     path: Path,
+#     species: str,
+#     tier: str,
+#     cost: str,
+#     page_num: int,
+#     analyzer,
+#     pii_types,
+# ) -> DispatcherResult | None:
 
-    candidates = analyze_pii(text, analyzer, list(PII_TYPES))
+#     candidates = analyze_pii(text, analyzer, list(PII_TYPES))
 
-    blocked_entities = []
+#     blocked_entities = []
 
-    for candidate in candidates:
-        if candidate.entity_type not in pii_types:
-            continue
-        print(
-            "Type:", candidate.entity_type,
-            "Score:", candidate.score,
-            "Detected:", repr(text[candidate.start:candidate.end])
-        )
-        detected = text[candidate.start:candidate.end]
-        validation = validate_candidate(text, candidate)
+#     for candidate in candidates:
+#         if candidate.entity_type not in pii_types:
+#             continue
+#         print(
+#             "Type:", candidate.entity_type,
+#             "Score:", candidate.score,
+#             "Detected:", repr(text[candidate.start:candidate.end])
+#         )
+#         detected = text[candidate.start:candidate.end]
+#         validation = validate_candidate(text, candidate)
 
-        if validation is not None:
-            print(
-                "Validation:",
-                candidate.entity_type,
-                validation.status,
-                validation.detail,
-                validation.reason,
-            )
-        else:
-            print("Validation: NOT_SUPPORTED", candidate.entity_type)
+#         if validation is not None:
+#             print(
+#                 "Validation:",
+#                 candidate.entity_type,
+#                 validation.status,
+#                 validation.detail,
+#                 validation.reason,
+#             )
+#         else:
+#             print("Validation: NOT_SUPPORTED", candidate.entity_type)
 
-        if _is_public_data_allowlisted(
-            candidate.entity_type,
-            detected,
-            validation,
-        ):
-            continue
+#         if _is_public_data_allowlisted(
+#             candidate.entity_type,
+#             detected,
+#             validation,
+#         ):
+#             continue
 
-        blocked_entities.append(candidate)
+#         blocked_entities.append(candidate)
 
-    if blocked_entities:
-        return skip_result(
-            path, page_num, species, tier, "pii", cost,
-        )
+#     if blocked_entities:
+#         return skip_result(
+#             path, page_num, species, tier, "pii", cost,
+#         )
 
-    return None
+#     return None
 
 
 def accept_parsed_page(
@@ -266,18 +280,31 @@ def accept_parsed_page(
     cost: str,
     analyzer,
     pii_types,
+    store: TokenMappingStore,
 ) -> DispatcherResult:
-    text = document.text
+    pii = process_pii_document(document, analyzer, store, pii_types)
 
-    blocked = pii_skipped(
-        text, path, species, tier, cost, page_num, analyzer, pii_types,
-    )
-    if blocked is not None:
-        return blocked
+    if pii.review_required:
+        return skip_result(
+            path,
+            page_num,
+            species,
+            tier,
+            pii.reason or "pii",
+            cost,
+            has_pii=True,
+        )
 
-    if not quality_check(text, 20, 0.1):
+    if pii.document is None:
+        return skip_result(
+            path, page_num, species, tier, "pii", cost, has_pii=pii.has_pii,
+        )
+
+    if not quality_check(pii.document.text, 20, 0.1):
         return skip_result(
             path, page_num, species, tier, "quality", cost,
+            has_pii=pii.has_pii,
+            mapping_key=pii.mapping_key,
         )
 
     meta = IngestMetadata(
@@ -288,9 +315,18 @@ def accept_parsed_page(
         section="body",
         ingest_date=date.today(),
         pii_ok=True,
+        mapping_key=pii.mapping_key,
     )
     return ok_result(
-        path, page_num, species, tier, document, cost, meta,
+        path,
+        page_num,
+        species,
+        tier,
+        pii.document,
+        cost,
+        meta,
+        has_pii=pii.has_pii,
+        mapping_key=pii.mapping_key,
     )
 
 
@@ -304,6 +340,7 @@ def dispatch_scan(
     converter: DocumentConverter,
     pii_types,
     analyzer,
+    store: TokenMappingStore,
 ) -> DispatcherResult:
     scan_content = ocr_scan(path, page_num, converter)
 
@@ -321,6 +358,7 @@ def dispatch_scan(
         "FREE/sec",
         analyzer,
         pii_types,
+        store,
     )
 
 
@@ -330,6 +368,7 @@ def dispatch_digital(
     converter: DocumentConverter,
     pii_types,
     analyzer,
+    store: TokenMappingStore,
 ) -> DispatcherResult:
     # PDF có bảng -> Docling
     if has_tables(path, page_num):
@@ -347,6 +386,7 @@ def dispatch_digital(
             "FREE/sec",
             analyzer,
             pii_types,
+            store,
         )
 
     # Không có bảng -> PyMuPDF4LLM
@@ -361,6 +401,7 @@ def dispatch_digital(
             "FREE/ms",
             analyzer,
             pii_types,
+            store,
         )
 
     # T1 không đạt -> fallback Docling
@@ -375,7 +416,7 @@ def dispatch_digital(
             "FREE/sec",
             analyzer,
             pii_types,
-            
+            store,
         )
 
     return skip_result(
@@ -390,6 +431,7 @@ def dispatch_pdf(
     converter: DocumentConverter,
     pii_types,
     analyzer,
+    store: TokenMappingStore,
 ) -> DispatcherResult:
     if species == "broken":
         return skip_result(
@@ -403,12 +445,12 @@ def dispatch_pdf(
 
     if species == "scan":
         return dispatch_scan(
-            path, page_num, converter, pii_types, analyzer,
+            path, page_num, converter, pii_types, analyzer, store,
         )
 
     if species == "digital":
         return dispatch_digital(
-            path, page_num, converter, pii_types, analyzer,
+            path, page_num, converter, pii_types, analyzer, store,
         )
 
     raise ValueError(f"Unsupported species: {species}")
@@ -497,6 +539,7 @@ def build_ledger(
     pii_types,
     converter,
     analyzer,
+    store: TokenMappingStore,
 ) -> list[dict]:
 
     rows = []
@@ -529,6 +572,7 @@ def build_ledger(
                         path=file_path,
                         pii_types=pii_types,
                         converter=converter,
+                        store=store,
                     )
                     print(
                         file_path.name,
@@ -607,6 +651,7 @@ def run_batch(
     pii_types,
     converter,
     analyzer,
+    store: TokenMappingStore,
 ) -> None:
 
     if not folder.is_dir():
@@ -646,6 +691,7 @@ def run_batch(
                 pii_types,
                 converter,
                 analyzer,
+                store,
             )
 
         counts = Counter(
@@ -733,5 +779,12 @@ def run_batch(
 if __name__ == "__main__":
     analyzer = configure_analyzer(AnalyzerEngine())
     converter = DocumentConverter()
-    run_batch(folder=INPUT_DIR, pii_types=PII_TYPES, converter=converter, analyzer=analyzer)
+    store = TokenMappingStore(Path("data/private/pii_mapping"))
+    run_batch(
+        folder=INPUT_DIR,
+        pii_types=PII_TYPES,
+        converter=converter,
+        analyzer=analyzer,
+        store=store,
+    )
     print("Starting P2 ingestion batch...")

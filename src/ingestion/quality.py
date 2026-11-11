@@ -11,6 +11,7 @@ class IngestMetadata(BaseModel):
     section: str  # Có 7 trường dữ liệu
     ingest_date: date
     pii_ok: bool
+    mapping_key: str | None = None
 
 
 import re

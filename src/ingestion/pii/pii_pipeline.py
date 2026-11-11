@@ -1,9 +1,16 @@
+from dataclasses import dataclass, replace
 
-
-from dataclasses import dataclass
 
 from ingestion.normalized_document import NormalizedDocument
+from ingestion.pii.pii_executor import pii_executor, ExecutorResult
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
+from ingestion.pii.context.field_context_provider import build_field_context_evidences
+from ingestion.pii.evidence_aggregator import aggregate_candidate_evidence
 
+from ingestion.pii.pii_mapping_store import TokenMappingStore
+from ingestion.pii.pii_policy import policy_decision
+from ingestion.pii.pii_validator import validate_candidate
+from pii_analyzer import analyze_pii
 
 @dataclass
 class PIIProcessingResult:
@@ -12,4 +19,76 @@ class PIIProcessingResult:
     review_required: bool 
     mapping_key: str | None
     reason: str | None = None
+
+def build_pii_processing_result(
+    document: NormalizedDocument,
+    executor_result: ExecutorResult,
+    mapping_store: TokenMappingStore,
+) -> PIIProcessingResult:
+
+    if executor_result.review_required:
+        return PIIProcessingResult(
+            document = None,
+            has_pii= True,
+            review_required=True,
+            mapping_key=None,
+            reason="PII_REVIEW_REQUIRED"
+        )
+    mapping_key = None
+    if executor_result.token_mappings:
+        mapping_key = mapping_store.save(executor_result.token_mappings)
+
+    if executor_result.sanitized is None:
+        raise ValueError(
+            "sanitized cannot be None when review is not required"
+        )
+    sanitized_document = replace(
+        document,
+        text=executor_result.sanitized,
+    )
+    has_pii = bool(executor_result.token_mappings)
+    return PIIProcessingResult(
+        document=sanitized_document,
+        has_pii=has_pii,
+        review_required=False,
+        mapping_key=mapping_key,
+        reason=None,
+    )
+
+def process_pii_document(document: NormalizedDocument, analyzer, store, pii_types) -> PIIProcessingResult:
+    text = document.text
+    document_type = document.document_type
+    candidates = analyze_pii(text, analyzer, list(pii_types))
+
+    if not candidates: 
+        return PIIProcessingResult(
+            document=None, 
+            has_pii=False, 
+            review_required=False,
+            mapping_key=None, 
+            reason=None 
+        )
+
+    evidences = []
+    contexts = build_field_context_evidences(text, document_type, candidates)
+
+    for candidate, context in zip(candidates, contexts):
+        validation = validate_candidate(text, candidate)
+        evidences.append(
+            CandidateBatchEvidence(
+                candidate=candidate,
+                validation=validation,
+                context=context,
+            )
+        )
+    decision_list = []
+    for evidence in evidences: 
+        evidence_assessment = aggregate_candidate_evidence(evidence) 
+        decision = policy_decision(evidence_assessment=evidence_assessment)
+        decision_list.append(decision)
+        
+    executor = pii_executor(document, decision_list)
+    pii_result = build_pii_processing_result(document, executor, store)
+    return pii_result
+    
 
