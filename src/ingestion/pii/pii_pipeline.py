@@ -10,7 +10,7 @@ from ingestion.pii.evidence_aggregator import aggregate_candidate_evidence
 from ingestion.pii.pii_mapping_store import TokenMappingStore
 from ingestion.pii.pii_policy import policy_decision
 from ingestion.pii.pii_validator import validate_candidate
-from pii_analyzer import analyze_pii
+from ingestion.pii.pii_analyzer import analyze_pii
 
 @dataclass
 class PIIProcessingResult:
@@ -60,13 +60,13 @@ def process_pii_document(document: NormalizedDocument, analyzer, store, pii_type
     document_type = document.document_type
     candidates = analyze_pii(text, analyzer, list(pii_types))
 
-    if not candidates: 
+    if not candidates:
         return PIIProcessingResult(
-            document=None, 
-            has_pii=False, 
+            document=document,
+            has_pii=False,
             review_required=False,
-            mapping_key=None, 
-            reason=None 
+            mapping_key=None,
+            reason=None,
         )
 
     evidences = []
