@@ -8,7 +8,7 @@ from ingestion.pii.pii_policy import PIIAction, PIIDecisionResult
 
 
 class ExecutorResult(BaseModel):
-    sanitized: str | None
+    sanitized: str | None #text đã tokenize
     token_mappings: list[TokenMapping]
     review_required: bool
 

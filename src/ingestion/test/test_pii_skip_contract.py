@@ -85,7 +85,7 @@ def test_validation_result_has_no_policy_action():
 def test_skip_logic_unchanged(dispatcher, analyzer):
     source = Path("customer.pdf")
 
-    hotline = dispatcher.pii_skip_result(
+    hotline = dispatcher.pii_skipped(
         "Hotline: 1800.0000",
         source,
         "digital",
@@ -97,7 +97,7 @@ def test_skip_logic_unchanged(dispatcher, analyzer):
     )
     assert hotline is None
 
-    phone = dispatcher.pii_skip_result(
+    phone = dispatcher.pii_skipped(
         "SĐT: 0833736809",
         source,
         "digital",
@@ -118,7 +118,7 @@ def test_skip_logic_unchanged(dispatcher, analyzer):
     invalid_validation = validate_candidate(invalid_text, invalid_found[0])
     assert invalid_validation.status == StatusResult.INVALID
 
-    invalid_phone = dispatcher.pii_skip_result(
+    invalid_phone = dispatcher.pii_skipped(
         invalid_text,
         source,
         "digital",

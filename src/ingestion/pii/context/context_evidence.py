@@ -19,6 +19,7 @@ class ContextEvidence:
     provider: ContextProvider
     status: ContextStatus
     role: str | None = None
+    label_text: str | None = None
     label_start: int | None = None
     label_end: int | None = None
     reason: str | None = None

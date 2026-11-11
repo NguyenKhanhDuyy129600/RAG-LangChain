@@ -1,6 +1,6 @@
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.candidate_evidence import CandidateEvidence
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
 from ingestion.pii.context.context_evidence import ContextStatus
 from ingestion.pii.context.field_context_provider import build_field_context_evidence, find_matching_regions
 from ingestion.pii.context.field_registry import find_label_matches
@@ -48,7 +48,7 @@ def test_build_candidate_evidence_list():
             regions,
         )
 
-        candidate_evidence = CandidateEvidence(
+        candidate_evidence = CandidateBatchEvidence(
             candidate=candidate,
             validation=validation_result,
             context=context_result,

@@ -1,4 +1,4 @@
-from ingestion.pii.candidate_evidence import CandidateEvidence
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
 
 
 MASK_RULES = {
@@ -25,7 +25,7 @@ def mask_value(raw: str, entity_type: str) -> str:
 
 def build_safe_audit_record(
     text: str,
-    evidence: CandidateEvidence,
+    evidence: CandidateBatchEvidence,
     ) -> dict: 
     
     candidate = evidence.candidate
@@ -59,12 +59,10 @@ if __name__ == "__main__":
 
     from presidio_analyzer import RecognizerResult
 
-    from ingestion.pii.candidate_evidence import CandidateEvidence
+    from ingestion.pii.candidate_evidence import CandidateBatchEvidence
     from ingestion.pii.context.field_context_provider import (
         build_field_context_evidence,
     )
-    from ingestion.pii.context.field_extractor import build_field_regions
-    from ingestion.pii.context.field_registry import find_label_matches
     from ingestion.pii.pii_validator import validate_candidate
 
     text = "Số điện thoại khách 0901234567 Email: a.nguyen@gmail.com"
@@ -84,7 +82,7 @@ if __name__ == "__main__":
     ]
 
     for candidate in candidates:
-        evidence = CandidateEvidence(
+        evidence = CandidateBatchEvidence(
             candidate=candidate,
             validation=validate_candidate(text, candidate),
             context=build_field_context_evidence(candidate, regions),

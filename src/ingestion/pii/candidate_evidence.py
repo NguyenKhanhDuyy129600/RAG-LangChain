@@ -6,7 +6,7 @@ from ingestion.pii.context.context_evidence import ContextEvidence
 from ingestion.pii.pii_validator import ValidateCandidateResult
 
 @dataclass(frozen=True)
-class CandidateEvidence:
+class CandidateBatchEvidence:
     candidate: RecognizerResult
     validation: ValidateCandidateResult | None
     context: ContextEvidence

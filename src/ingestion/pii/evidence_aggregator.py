@@ -1,4 +1,4 @@
-from ingestion.pii.candidate_evidence import CandidateEvidence
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
 from ingestion.pii.context.context_evidence import (
     ContextStatus,
 )
@@ -13,13 +13,13 @@ from ingestion.pii.pii_validator import ValidateStatus
 
 
 def aggregate_candidate_evidence(
-    evidence: CandidateEvidence,
+    evidence: CandidateBatchEvidence,
 ) -> EvidenceAssessment:
     """
-    Đánh giá đúng một CandidateEvidence.
+    Đánh giá đúng một CandidateBatchEvidence.
 
     Input:
-        CandidateEvidence chứa Detection, Validation và Context
+        CandidateBatchEvidence chứa Detection, Validation và Context
         của một candidate occurrence.
 
     Output:
@@ -126,7 +126,7 @@ def aggregate_candidate_evidence(
 
     # Detection và Context đồng thuận nhưng Validator phản đối.
     #
-    # Ví dụ:
+    # Ví dụ:                                                                                                
     # PHONE_NUMBER + INVALID + CONTACT_PHONE.
     if entity_matches_role and validation_is_invalid:
         return EvidenceAssessment(
@@ -139,7 +139,7 @@ def aggregate_candidate_evidence(
         )
 
     # Detection và Validation đồng thuận nhưng Context phản đối.
-    #
+    #                                                                                                                                           
     # Ví dụ:
     # EMAIL_ADDRESS + VALID + CONTACT_PHONE.
     #

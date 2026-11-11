@@ -2,13 +2,13 @@ from types import SimpleNamespace
 
 from ingestion.pii.context.field_context_provider import find_matching_regions
 from ingestion.pii.context.field_extractor import build_field_regions
-from ingestion.pii.context.field_registry import find_label_matches
+from ingestion.pii.context.field_registry import find_alias_mentions
 
 
 if __name__ == "__main__":
     text = "Số điện thoại khách 0901234567 Mã phiếu đặt lịch BK-001"
 
-    labels = find_label_matches(text, "clinic_booking")
+    labels = find_alias_mentions(text, "clinic_booking")
     regions = build_field_regions(text, labels)
 
     phone = "0901234567"

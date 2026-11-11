@@ -1,6 +1,6 @@
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.candidate_evidence import CandidateEvidence
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
 from ingestion.pii.context.context_evidence import (
     ContextEvidence,
     ContextProvider,
@@ -24,7 +24,7 @@ def _assessment(
     resolved_role: str | None,
 ) -> EvidenceAssessment:
     return EvidenceAssessment(
-        evidence=CandidateEvidence(
+        evidence=CandidateBatchEvidence(
             candidate=RecognizerResult(
                 entity_type="PHONE_NUMBER",
                 start=20,

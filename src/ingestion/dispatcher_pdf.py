@@ -36,7 +36,8 @@ REPORT_DIR = Path("data/reports")
 PII_TYPES = {
     "PHONE_NUMBER",
     "EMAIL_ADDRESS",
-    "CREDIT_CARD",
+    "PERSON",
+    "ADDRESS",
 }
 
 # SoT clinic public contacts — compare bằng dạng chuẩn hóa, không so raw span.
@@ -56,7 +57,7 @@ PUBLIC_EMAILS_NORMALIZED = {
 }
 
 
-def _is_public_allowlisted(
+def _is_public_data_allowlisted(
     entity_type: str,
     detected: str,
     validation,
@@ -147,20 +148,62 @@ def pymupdf4llm_to_document(
     path: Path,
     page_num: int,
 ) -> NormalizedDocument:
-    raw = pymupdf4llm.to_markdown(
+    markdown = pymupdf4llm.to_markdown(
         str(path),
         pages=[page_num],
     )
-    if not isinstance(raw, str):
+    if not isinstance(markdown, str):
         raise TypeError(
-            f"pymupdf4llm returned {type(raw).__name__}, expected str"
+            f"pymupdf4llm returned {type(markdown).__name__}, expected str"
         )
     return NormalizedDocument(
-        raw, str(path), page_num, "pymupdf4llm"
+        markdown, str(path), page_num, "pymupdf4llm"
     )
 
 
-def pii_skip_result(
+def skip_result(
+    path: Path,
+    page_num: int,
+    species: str,
+    tier: str,
+    reason: str,
+    cost: str,
+) -> DispatcherResult:
+    return DispatcherResult(
+        path.name,
+        f"page-{page_num}",
+        species,
+        tier,
+        False,
+        None,
+        reason,
+        cost,
+    )
+
+
+def ok_result(
+    path: Path,
+    page_num: int,
+    species: str,
+    tier: str,
+    document: NormalizedDocument,
+    cost: str,
+    metadata: IngestMetadata,
+) -> DispatcherResult:
+    return DispatcherResult(
+        path.name,
+        f"page-{page_num}",
+        species,
+        tier,
+        True,
+        document,
+        None,
+        cost,
+        metadata=metadata,
+    )
+
+
+def pii_skipped(
     text: str,
     path: Path,
     species: str,
@@ -171,59 +214,174 @@ def pii_skip_result(
     pii_types,
 ) -> DispatcherResult | None:
 
-    entities = analyze_pii(text, analyzer, list(PII_TYPES))
+    candidates = analyze_pii(text, analyzer, list(PII_TYPES))
 
     blocked_entities = []
 
-    for entity in entities:
-        if entity.entity_type not in pii_types:
+    for candidate in candidates:
+        if candidate.entity_type not in pii_types:
             continue
         print(
-            "Type:", entity.entity_type,
-            "Score:", entity.score,
-            "Detected:", repr(text[entity.start:entity.end])
+            "Type:", candidate.entity_type,
+            "Score:", candidate.score,
+            "Detected:", repr(text[candidate.start:candidate.end])
         )
-        detected = text[entity.start:entity.end]
-        validation = validate_candidate(text, entity)
+        detected = text[candidate.start:candidate.end]
+        validation = validate_candidate(text, candidate)
 
         if validation is not None:
             print(
                 "Validation:",
-                entity.entity_type,
+                candidate.entity_type,
                 validation.status,
                 validation.detail,
                 validation.reason,
             )
         else:
-            print("Validation: NOT_SUPPORTED", entity.entity_type)
+            print("Validation: NOT_SUPPORTED", candidate.entity_type)
 
-        if _is_public_allowlisted(
-            entity.entity_type,
+        if _is_public_data_allowlisted(
+            candidate.entity_type,
             detected,
             validation,
         ):
             continue
 
-        blocked_entities.append(entity)
+        blocked_entities.append(candidate)
 
     if blocked_entities:
-        return DispatcherResult(
-            path.name,
-            f"page-{page_num}",
-            species,
-            tier,
-            False,
-            None,
-            "pii",
-            cost
+        return skip_result(
+            path, page_num, species, tier, "pii", cost,
         )
 
     return None
 
 
+def accept_parsed_page(
+    document: NormalizedDocument,
+    path: Path,
+    page_num: int,
+    species: str,
+    tier: str,
+    cost: str,
+    analyzer,
+    pii_types,
+) -> DispatcherResult:
+    text = document.text
+
+    blocked = pii_skipped(
+        text, path, species, tier, cost, page_num, analyzer, pii_types,
+    )
+    if blocked is not None:
+        return blocked
+
+    if not quality_check(text, 20, 0.1):
+        return skip_result(
+            path, page_num, species, tier, "quality", cost,
+        )
+
+    meta = IngestMetadata(
+        source=path.name,
+        unit=f"page-{page_num}",
+        tier=tier,
+        species=species,
+        section="body",
+        ingest_date=date.today(),
+        pii_ok=True,
+    )
+    return ok_result(
+        path, page_num, species, tier, document, cost, meta,
+    )
+
+
 # =========================================================
 # DISPATCHER — XỬ LÝ MỘT TRANG
 # =========================================================
+
+def dispatch_scan(
+    path: Path,
+    page_num: int,
+    converter: DocumentConverter,
+    pii_types,
+    analyzer,
+) -> DispatcherResult:
+    scan_content = ocr_scan(path, page_num, converter)
+
+    if not scan_content.text.strip():
+        return skip_result(
+            path, page_num, "scan", "T2", "ocr-empty", "FREE/sec",
+        )
+
+    return accept_parsed_page(
+        scan_content,
+        path,
+        page_num,
+        "scan",
+        "T2",
+        "FREE/sec",
+        analyzer,
+        pii_types,
+    )
+
+
+def dispatch_digital(
+    path: Path,
+    page_num: int,
+    converter: DocumentConverter,
+    pii_types,
+    analyzer,
+) -> DispatcherResult:
+    # PDF có bảng -> Docling
+    if has_tables(path, page_num):
+        document = docling_to_markdown(path, page_num, converter)
+        if not gate_markdown(document.text):
+            return skip_result(
+                path, page_num, "digital", "T3", "paid-stub", "PAID-stub",
+            )
+        return accept_parsed_page(
+            document,
+            path,
+            page_num,
+            "digital",
+            "T2",
+            "FREE/sec",
+            analyzer,
+            pii_types,
+        )
+
+    # Không có bảng -> PyMuPDF4LLM
+    document = pymupdf4llm_to_document(path, page_num)
+    if gate_markdown(document.text):
+        return accept_parsed_page(
+            document,
+            path,
+            page_num,
+            "digital",
+            "T1",
+            "FREE/ms",
+            analyzer,
+            pii_types,
+        )
+
+    # T1 không đạt -> fallback Docling
+    document = docling_to_markdown(path, page_num, converter)
+    if gate_markdown(document.text):
+        return accept_parsed_page(
+            document,
+            path,
+            page_num,
+            "digital",
+            "T2",
+            "FREE/sec",
+            analyzer,
+            pii_types,
+            
+        )
+
+    return skip_result(
+        path, page_num, "digital", "T3", "paid-stub", "PAID-stub",
+    )
+
 
 def dispatch_pdf(
     species: str,
@@ -233,210 +391,24 @@ def dispatch_pdf(
     pii_types,
     analyzer,
 ) -> DispatcherResult:
-
-    unit = f"page-{page_num}"
-
-    # -------------------------
-    # BROKEN
-    # -------------------------
-
     if species == "broken":
-        return DispatcherResult(
-            path.name, unit, species,
-            "T0", False, None,
-            "broken", "FREE/<10ms",
+        return skip_result(
+            path, page_num, species, "T0", "broken", "FREE/<10ms",
         )
-
-    # -------------------------
-    # FORM
-    # -------------------------
 
     if species == "form":
-        return DispatcherResult(
-            path.name, unit, species,
-            "T0", False, None,
-            "form", "FREE/<10ms",
+        return skip_result(
+            path, page_num, species, "T0", "form", "FREE/<10ms",
         )
-
-    # -------------------------
-    # SCAN
-    # -------------------------
 
     if species == "scan":
-        scan_content = ocr_scan(path, page_num, converter)
-        nfc = scan_content.text
-
-        if not nfc.strip():
-            return DispatcherResult(
-                path.name, unit, species,
-                "T2", False, None,
-                "ocr-empty", "FREE/sec",
-            )
-
-        blocked = pii_skip_result(
-            nfc, path, species, "T2",
-            "FREE/sec", page_num, analyzer, pii_types,
+        return dispatch_scan(
+            path, page_num, converter, pii_types, analyzer,
         )
-
-        if blocked is not None:
-            return blocked
-
-        if not quality_check(nfc, 20, 0.1):
-            return DispatcherResult(
-                path.name, unit, species,
-                "T2", False, None,
-                "quality", "FREE/sec",
-            )
-
-        meta = IngestMetadata(
-            source=path.name,
-            unit=unit,
-            tier="T2",
-            species=species,
-            section="body",
-            ingest_date=date.today(),
-            pii_ok=True,
-        )
-
-        return DispatcherResult(
-            path.name, unit, species,
-            "T2", True, scan_content,
-            None, "FREE/sec",
-            metadata=meta,
-        )
-
-    # -------------------------
-    # DIGITAL
-    # -------------------------
 
     if species == "digital":
-
-        # PDF có bảng -> Docling
-        if has_tables(path, page_num):
-            document = docling_to_markdown(
-                path, page_num, converter
-            )
-            t2_md = document.text
-            if not gate_markdown(t2_md):
-                return DispatcherResult(
-                    path.name, unit, species,
-                    "T3", False, None,
-                    "paid-stub", "PAID-stub",
-                )
-
-            blocked = pii_skip_result(
-                t2_md, path, species, "T2",
-                "FREE/sec", page_num, analyzer, pii_types,
-            )
-
-            if blocked is not None:
-                return blocked
-
-            if not quality_check(t2_md, 20, 0.1):
-                return DispatcherResult(
-                    path.name, unit, species,
-                    "T2", False, None,
-                    "quality", "FREE/sec",
-                )
-
-            meta = IngestMetadata(
-                source=path.name,
-                unit=unit,
-                tier="T2",
-                species=species,
-                section="body",
-                ingest_date=date.today(),
-                pii_ok=True,
-            )
-
-            return DispatcherResult(
-                path.name, unit, species,
-                "T2", True, document,
-                None, "FREE/sec",
-                metadata=meta,
-            )
-
-        # Không có bảng -> PyMuPDF4LLM
-        document = pymupdf4llm_to_document(path, page_num)
-        t1_md = document.text
-
-        if gate_markdown(t1_md):
-
-            blocked = pii_skip_result(
-                t1_md, path, species, "T1",
-                "FREE/ms", page_num, analyzer, pii_types,
-            )
-
-            if blocked is not None:
-                return blocked
-
-            if not quality_check(t1_md, 20, 0.1):
-                return DispatcherResult(
-                    path.name, unit, species,
-                    "T1", False, None,
-                    "quality", "FREE/ms",
-                )
-
-            meta = IngestMetadata(
-                source=path.name,
-                unit=unit,
-                tier="T1",
-                species=species,
-                section="body",
-                ingest_date=date.today(),
-                pii_ok=True,
-            )
-
-            return DispatcherResult(
-                path.name, unit, species,
-                "T1", True, document,
-                None, "FREE/ms",
-                metadata=meta,
-            )
-
-        # T1 không đạt -> fallback Docling
-        document = docling_to_markdown(
-            path, page_num, converter
-        )
-        t2_md = document.text
-        if gate_markdown(t2_md):
-
-            blocked = pii_skip_result(
-                t2_md, path, species, "T2",
-                "FREE/sec", page_num, analyzer, pii_types,
-            )
-
-            if blocked is not None:
-                return blocked
-
-            if not quality_check(t2_md, 20, 0.1):
-                return DispatcherResult(
-                    path.name, unit, species,
-                    "T2", False, None,
-                    "quality", "FREE/sec",
-                )
-
-            meta = IngestMetadata(
-                source=path.name,
-                unit=unit,
-                tier="T2",
-                species=species,
-                section="body",
-                ingest_date=date.today(),
-                pii_ok=True,
-            )
-
-            return DispatcherResult(
-                path.name, unit, species,
-                "T2", True, document,
-                None, "FREE/sec",
-                metadata=meta,
-            )
-
-        return DispatcherResult(
-            path.name, unit, species,
-            "T3", False, None,
-            "paid-stub", "PAID-stub",
+        return dispatch_digital(
+            path, page_num, converter, pii_types, analyzer,
         )
 
     raise ValueError(f"Unsupported species: {species}")

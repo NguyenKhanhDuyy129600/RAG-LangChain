@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from ingestion.pii.candidate_evidence import CandidateEvidence
+from ingestion.pii.candidate_evidence import CandidateBatchEvidence
 
 
 class EvidenceStatus(str, Enum):
@@ -13,7 +13,7 @@ class EvidenceStatus(str, Enum):
 
 @dataclass(frozen=True)
 class EvidenceAssessment:
-    evidence: CandidateEvidence
+    evidence: CandidateBatchEvidence
     status: EvidenceStatus
     resolved_role: str | None
     reasons: tuple[str, ...]

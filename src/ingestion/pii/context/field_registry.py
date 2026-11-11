@@ -67,7 +67,7 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
                 "mã hồ sơ",
                 "mã hô sơ",
                 "số phiếu",
-                "lịch hẹn",
+                # "lịch hẹn",
                 "file-id",
                 "mã đơn",
             ),
@@ -82,8 +82,8 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
                 "họ tên khách",
                 "tên bệnh nhân",
                 "họ và tên",
-                "khách hàng",
-                "bệnh nhân",
+                # "khách hàng",
+                # "bệnh nhân",
                 "họ tên",
                 "tên khách",
                 "full name",
@@ -95,40 +95,3 @@ FIELD_REGISTRY: dict[str, tuple[FieldRule, ...]] = {
     ),
 }
 
-
-def find_label_matches(text: str, document_type: str) -> list[LabelMatch]:
-    rules = FIELD_REGISTRY.get(document_type, ())
-    found_matches: list[LabelMatch] = []
-
-    for rule in rules:
-        for alias in rule.aliases:
-            pattern = rf"(?<!\w){re.escape(alias)}(?!\w)"
-
-            for found in re.finditer(pattern, text, flags=re.IGNORECASE):
-                found_matches.append(
-                    LabelMatch(
-                        text=found.group().strip(),
-                        role=rule.role,
-                        start=found.start(),
-                        end=found.end(),
-                    )
-                )
-
-    found_matches.sort(
-        key=lambda item: (
-            -(item.end - item.start),
-            item.start,
-        )
-    )
-
-    selected: list[LabelMatch] = []
-    for current in found_matches:
-        overlaps = any(
-            current.start < old.end and old.start < current.end
-            for old in selected
-        )
-        if not overlaps:
-            selected.append(current)
-
-    selected.sort(key=lambda item: item.start)
-    return selected
