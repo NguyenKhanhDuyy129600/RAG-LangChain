@@ -136,7 +136,7 @@ def validate_candidate(text, candidate) -> ValidateCandidateResult | None:
 
 if __name__ == "__main__":
     from types import SimpleNamespace
-    from pii_analyzer import analyze_pii, create_analyzer
+    from ingestion.pii.analyzer import analyze_pii, create_analyzer
 
     text = """
         SĐT: 0833736890

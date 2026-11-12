@@ -1,4 +1,4 @@
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
+from ingestion.pii.evidence import CandidateBatchEvidence
 
 
 MASK_RULES = {
@@ -59,16 +59,13 @@ if __name__ == "__main__":
 
     from presidio_analyzer import RecognizerResult
 
-    from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-    from ingestion.pii.context.field_context_provider import (
-        build_field_context_evidence,
+    from ingestion.pii.evidence import CandidateBatchEvidence
+    from ingestion.pii.context.provider import (
+        build_field_context_evidences,
     )
-    from ingestion.pii.pii_validator import validate_candidate
+    from ingestion.pii.validator import validate_candidate
 
     text = "Số điện thoại khách 0901234567 Email: a.nguyen@gmail.com"
-
-    labels = find_label_matches(text, "clinic_booking")
-    regions = build_field_regions(text, labels)
 
     candidates = [
         RecognizerResult("PHONE_NUMBER", 20, 30, 0.85),
@@ -81,11 +78,17 @@ if __name__ == "__main__":
         RecognizerResult("PHONE_NUMBER", 0, 19, 0.4),
     ]
 
-    for candidate in candidates:
+    contexts = build_field_context_evidences(
+        text,
+        "clinic_booking",
+        candidates,
+    )
+
+    for candidate, context in zip(candidates, contexts):
         evidence = CandidateBatchEvidence(
             candidate=candidate,
             validation=validate_candidate(text, candidate),
-            context=build_field_context_evidence(candidate, regions),
+            context=context,
         )
         print("raw =", repr(text[candidate.start:candidate.end]))
         pprint(build_safe_audit_record(text, evidence), sort_dicts=False)

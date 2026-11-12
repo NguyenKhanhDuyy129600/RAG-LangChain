@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from presidio_analyzer import AnalyzerEngine
 
-from ingestion.pii.pii_analyzer import analyze_pii, configure_analyzer
-from ingestion.pii.pii_policy import PIIAction
-from ingestion.pii.pii_validator import StatusResult, ValidateCandidateResult, validate_candidate
+from ingestion.pii.analyzer import analyze_pii, configure_analyzer
+from ingestion.pii.policy import PIIAction
+from ingestion.pii.validator import StatusResult, ValidateCandidateResult, validate_candidate
 
 
 def load_dispatcher():

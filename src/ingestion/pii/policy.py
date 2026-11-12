@@ -2,7 +2,7 @@ from enum import Enum
 
 from pydantic import BaseModel
 
-from ingestion.pii.evidence_assessment import EvidenceAssessment, EvidenceStatus
+from ingestion.pii.evidence import EvidenceAssessment, EvidenceStatus
 
 
 class PIIAction(str, Enum):

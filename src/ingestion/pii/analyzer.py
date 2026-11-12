@@ -5,20 +5,6 @@ from presidio_analyzer.predefined_recognizers import PhoneRecognizer
 import phonenumbers
 
 
-
-def analyze_pii(
-    text: str,
-    analyzer: AnalyzerEngine,
-    entities: list[str] | None
-) -> list:
-    results = analyzer.analyze(
-        text,
-        language="en",
-        return_decision_process=True,
-        entities=entities
-    )
-    return results
-
 CONTEXT_VN_PHONE = [
     "sđt",
     "sdt",
@@ -34,6 +20,21 @@ CONTEXT_VN_PHONE = [
     "gọi",
     "goi",
 ]
+
+
+def analyze_pii(
+    text: str,
+    analyzer: AnalyzerEngine,
+    entities: list[str] | None
+) -> list:
+    results = analyzer.analyze(
+        text,
+        language="en",
+        return_decision_process=True,
+        entities=entities
+    )
+    return results
+    
 def configure_analyzer(analyzer):
     analyzer.registry.remove_recognizer("PhoneRecognizer")
     analyzer.registry.add_recognizer(

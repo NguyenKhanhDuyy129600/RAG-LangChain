@@ -2,8 +2,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 from ingestion.normalized_document import NormalizedDocument
-from ingestion.pii.pii_mapping import TokenMapping
-from ingestion.pii.pii_policy import PIIAction, PIIDecisionResult
+from ingestion.pii.mapping import TokenMapping
+from ingestion.pii.policy import PIIAction, PIIDecisionResult
 
 
 
@@ -69,12 +69,3 @@ def pii_executor(document: NormalizedDocument, decision_results: list[PIIDecisio
 
 def get_candidate_start(result: PIIDecisionResult) -> int:
     return result.candidate_start
-
-
-
-
-
-        
-
-
-        

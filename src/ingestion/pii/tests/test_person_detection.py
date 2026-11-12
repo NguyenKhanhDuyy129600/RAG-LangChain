@@ -1,6 +1,6 @@
 if __name__ == "__main__":
 
-    from ingestion.pii.pii_analyzer import analyze_pii, create_analyzer
+    from ingestion.pii.analyzer import analyze_pii, create_analyzer
 
 
     texts = [

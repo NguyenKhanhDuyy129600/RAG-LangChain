@@ -16,4 +16,3 @@ EMAIL_CANDIDATES = [
     "not-an-email",
     "duy@example.invalid",
 ]
-

@@ -1,17 +1,17 @@
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-from ingestion.pii.context.context_evidence import (
+from ingestion.pii.evidence import (
+    CandidateBatchEvidence,
+    EvidenceAssessment,
+    EvidenceStatus,
+)
+from ingestion.pii.context.evidence import (
     ContextEvidence,
     ContextProvider,
     ContextStatus,
 )
-from ingestion.pii.evidence_assessment import (
-    EvidenceAssessment,
-    EvidenceStatus,
-)
-from ingestion.pii.pii_policy import PIIAction, policy_decision
-from ingestion.pii.pii_validator import (
+from ingestion.pii.policy import PIIAction, policy_decision
+from ingestion.pii.validator import (
     PhoneDetail,
     ValidateCandidateResult,
     ValidateStatus,

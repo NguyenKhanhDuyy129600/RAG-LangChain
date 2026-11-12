@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ingestion.pii.pii_analyzer import analyze_pii, create_analyzer
-from ingestion.pii.pii_validator import StatusResult, validate_candidate, validate_phone
+from ingestion.pii.analyzer import analyze_pii, create_analyzer
+from ingestion.pii.validator import StatusResult, validate_candidate, validate_phone
 
 
 def fake_candidate(text: str, span: str | None = None) -> SimpleNamespace:

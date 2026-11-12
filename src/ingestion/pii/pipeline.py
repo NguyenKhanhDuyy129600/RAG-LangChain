@@ -2,15 +2,17 @@ from dataclasses import dataclass, replace
 
 
 from ingestion.normalized_document import NormalizedDocument
-from ingestion.pii.pii_executor import pii_executor, ExecutorResult
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-from ingestion.pii.context.field_context_provider import build_field_context_evidences
-from ingestion.pii.evidence_aggregator import aggregate_candidate_evidence
+from ingestion.pii.executor import pii_executor, ExecutorResult
+from ingestion.pii.evidence import (
+    CandidateBatchEvidence,
+    aggregate_candidate_evidence,
+)
+from ingestion.pii.context.provider import build_field_context_evidences
 
-from ingestion.pii.pii_mapping_store import TokenMappingStore
-from ingestion.pii.pii_policy import policy_decision
-from ingestion.pii.pii_validator import validate_candidate
-from ingestion.pii.pii_analyzer import analyze_pii
+from ingestion.pii.mapping import TokenMappingStore
+from ingestion.pii.policy import policy_decision
+from ingestion.pii.validator import validate_candidate
+from ingestion.pii.analyzer import analyze_pii
 
 @dataclass
 class PIIProcessingResult:
@@ -91,4 +93,3 @@ def process_pii_document(document: NormalizedDocument, analyzer, store, pii_type
     pii_result = build_pii_processing_result(document, executor, store)
     return pii_result
     
-

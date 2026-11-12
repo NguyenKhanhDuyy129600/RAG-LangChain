@@ -2,12 +2,12 @@ import re
 
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.context.context_evidence import (
+from ingestion.pii.context.evidence import (
     ContextEvidence,
     ContextProvider,
     ContextStatus,
 )
-from ingestion.pii.context.field_registry import (
+from ingestion.pii.context.registry import (
     FIELD_REGISTRY,
     FieldRule,
     LabelMatch,

@@ -1,18 +1,13 @@
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-from ingestion.pii.context.context_evidence import ContextStatus
-from ingestion.pii.context.field_context_provider import build_field_context_evidence, find_matching_regions
-from ingestion.pii.context.field_registry import find_label_matches
-from ingestion.pii.context.field_extractor import build_field_regions
-from ingestion.pii.context.field_region import FieldRegion
-from ingestion.pii.pii_validator import ValidateStatus, validate_candidate
+from ingestion.pii.evidence import CandidateBatchEvidence
+from ingestion.pii.context.provider import build_field_context_evidences
+from ingestion.pii.validator import validate_candidate
 
 
 def test_build_candidate_evidence_list():
     text = "Số điện thoại khách 0901234567 Mã phiếu đặt lịch BK-001"
 
-    labels = find_label_matches(text, "clinic_booking")
     candidates = [
         RecognizerResult(
             entity_type="PHONE_NUMBER",
@@ -34,18 +29,17 @@ def test_build_candidate_evidence_list():
         ),
     ]
 
-    regions = build_field_regions(text, labels)
+    contexts = build_field_context_evidences(
+        text,
+        "clinic_booking",
+        candidates,
+    )
     candidate_evidence_list = []
 
-    for candidate in candidates:
+    for candidate, context_result in zip(candidates, contexts):
         validation_result = validate_candidate(
             text,
             candidate,
-        )
-
-        context_result = build_field_context_evidence(
-            candidate,
-            regions,
         )
 
         candidate_evidence = CandidateBatchEvidence(
@@ -66,4 +60,3 @@ if __name__ == "__main__":
     for item in result:
         print(item)
         print("---")
-

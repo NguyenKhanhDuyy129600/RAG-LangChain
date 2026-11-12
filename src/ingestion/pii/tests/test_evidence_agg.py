@@ -1,14 +1,16 @@
 from presidio_analyzer import RecognizerResult
 
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-from ingestion.pii.context.context_evidence import (
+from ingestion.pii.evidence import (
+    CandidateBatchEvidence,
+    EvidenceStatus,
+    aggregate_candidate_evidence,
+)
+from ingestion.pii.context.evidence import (
     ContextEvidence,
     ContextProvider,
     ContextStatus,
 )
-from ingestion.pii.evidence_aggregator import aggregate_candidate_evidence
-from ingestion.pii.evidence_assessment import EvidenceStatus
-from ingestion.pii.pii_validator import (
+from ingestion.pii.validator import (
     EmailDetail,
     PhoneDetail,
     ValidateCandidateResult,

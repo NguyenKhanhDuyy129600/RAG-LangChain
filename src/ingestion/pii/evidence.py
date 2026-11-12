@@ -1,15 +1,41 @@
-from ingestion.pii.candidate_evidence import CandidateBatchEvidence
-from ingestion.pii.context.context_evidence import (
+from dataclasses import dataclass
+from enum import Enum
+
+from presidio_analyzer import RecognizerResult
+
+from ingestion.pii.context.evidence import (
+    ContextEvidence,
     ContextStatus,
 )
-from ingestion.pii.context.role_registry import (
+from ingestion.pii.context.registry import (
     ROLE_ENTITY_COMPATIBILITY,
 )
-from ingestion.pii.evidence_assessment import (
-    EvidenceAssessment,
-    EvidenceStatus,
+from ingestion.pii.validator import (
+    ValidateCandidateResult,
+    ValidateStatus,
 )
-from ingestion.pii.pii_validator import ValidateStatus
+
+
+@dataclass(frozen=True)
+class CandidateBatchEvidence:
+    candidate: RecognizerResult
+    validation: ValidateCandidateResult | None
+    context: ContextEvidence
+
+
+class EvidenceStatus(str, Enum):
+    SUPPORTED = "SUPPORTED"
+    CONTRADICTED = "CONTRADICTED"
+    CONFLICT = "CONFLICT"
+    INSUFFICIENT = "INSUFFICIENT"
+
+
+@dataclass(frozen=True)
+class EvidenceAssessment:
+    evidence: CandidateBatchEvidence
+    status: EvidenceStatus
+    resolved_role: str | None
+    reasons: tuple[str, ...]
 
 
 def aggregate_candidate_evidence(

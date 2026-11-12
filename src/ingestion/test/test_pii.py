@@ -1,5 +1,5 @@
-from ingestion.pii.pii_analyzer import create_analyzer, analyze_pii
-from ingestion.pii.pii_policy import decide_pii, PIIAction
+from ingestion.pii.analyzer import create_analyzer, analyze_pii
+from ingestion.pii.policy import decide_pii, PIIAction
 import pytest
 
 

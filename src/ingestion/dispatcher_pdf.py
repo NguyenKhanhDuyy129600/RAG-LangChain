@@ -15,11 +15,11 @@ import pymupdf
 import pymupdf4llm
 
 from docling.document_converter import DocumentConverter
-from ingestion.pii.pii_validator import validate_candidate
+from ingestion.pii.validator import validate_candidate
 from ingestion.ocr import ocr_scan
-from ingestion.pii.pii_analyzer import analyze_pii, configure_analyzer
-from ingestion.pii.pii_mapping_store import TokenMappingStore
-from ingestion.pii.pii_pipeline import process_pii_document
+from ingestion.pii.analyzer import analyze_pii, configure_analyzer
+from ingestion.pii.mapping import TokenMappingStore
+from ingestion.pii.pipeline import process_pii_document
 from ingestion.quality import IngestMetadata, quality_check
 from ingestion.common import (
     cal_md,
