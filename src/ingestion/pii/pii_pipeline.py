@@ -69,12 +69,12 @@ def process_pii_document(document: NormalizedDocument, analyzer, store, pii_type
             reason=None,
         )
 
-    evidences = []
+    batch_evidences = []
     contexts = build_field_context_evidences(text, document_type, candidates)
 
     for candidate, context in zip(candidates, contexts):
         validation = validate_candidate(text, candidate)
-        evidences.append(
+        batch_evidences.append(
             CandidateBatchEvidence(
                 candidate=candidate,
                 validation=validation,
@@ -82,8 +82,8 @@ def process_pii_document(document: NormalizedDocument, analyzer, store, pii_type
             )
         )
     decision_list = []
-    for evidence in evidences: 
-        evidence_assessment = aggregate_candidate_evidence(evidence) 
+    for batch_evidence in batch_evidences: 
+        evidence_assessment = aggregate_candidate_evidence(batch_evidence) 
         decision = policy_decision(evidence_assessment=evidence_assessment)
         decision_list.append(decision)
         

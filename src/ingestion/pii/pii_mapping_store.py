@@ -35,7 +35,7 @@ class TokenMappingStore:
         """
         path = self._path_for(mapping_key)
         if not path.exists():
-            raise KeyError(mapping_key)
+            return []
 
         payload = json.loads(path.read_text(encoding="utf-8"))
         return [TokenMapping.model_validate(item) for item in payload]

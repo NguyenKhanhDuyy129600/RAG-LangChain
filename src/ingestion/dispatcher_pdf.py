@@ -5,10 +5,11 @@ import os
 os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
 os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
 # from presidio_analyzer.predefined_recognizers import PhoneRecognizer
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from datetime import date
 from collections import Counter
+import json
    
 import pymupdf
 import pymupdf4llm
@@ -22,6 +23,7 @@ from ingestion.pii.pii_pipeline import process_pii_document
 from ingestion.quality import IngestMetadata, quality_check
 from ingestion.common import (
     cal_md,
+    cal_pages_json,
     write_md_file,
     gate_markdown,
     has_tables,
@@ -282,6 +284,9 @@ def accept_parsed_page(
     pii_types,
     store: TokenMappingStore,
 ) -> DispatcherResult:
+    if document.document_type is None:
+        document = replace(document, document_type="clinic_booking")
+
     pii = process_pii_document(document, analyzer, store, pii_types)
 
     if pii.review_required:
@@ -544,9 +549,11 @@ def build_ledger(
 
     rows = []
     contents = []
+    pages = []
 
     # Đường dẫn Markdown đầu ra của PDF này
     md_path = cal_md(file_path)
+    pages_path = cal_pages_json(file_path)
 
     try:
         with pymupdf.open(file_path) as doc:
@@ -582,12 +589,20 @@ def build_ledger(
                         "tier:", result.tier
                     )
 
-                    # Chỉ gom trang đã PASS
+                    # Chỉ gom trang đã PASS — giữ cấu trúc trước index
                     if result.ok and result.document:
                         contents.append(
                             f"<!-- page-{page_num} -->\n\n"
                             f"{result.document.text}"
                         )
+                        pages.append({
+                            "text": result.document.text,
+                            "metadata": {
+                                "source": result.source,
+                                "page": page_num,
+                                "mapping_key": result.mapping_key,
+                            },
+                        })
 
                     rows.append({
                         "unit": result.unit,
@@ -599,6 +614,8 @@ def build_ledger(
                         ),
                         "cost": result.cost,
                         "skip_reason": result.skip_reason,
+                        "mapping_key": result.mapping_key,
+                        "has_pii": result.has_pii,
                     })
 
                 except Exception as e:
@@ -628,10 +645,18 @@ def build_ledger(
             md_path,
             "\n\n---\n\n".join(contents),
         )
+        pages_path.parent.mkdir(parents=True, exist_ok=True)
+        pages_path.write_text(
+            json.dumps(pages, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
 
-    elif md_path.exists():
-        # Xóa output cũ nếu không có trang PASS
-        md_path.unlink()
+    else:
+        if md_path.exists():
+            # Xóa output cũ nếu không có trang PASS
+            md_path.unlink()
+        if pages_path.exists():
+            pages_path.unlink()
 
     # -------------------------
     # GHI LEDGER
