@@ -16,7 +16,8 @@ def cal_md(pdf_path: Path) -> Path:
 
 
 def cal_pages_json(pdf_path: Path) -> Path:
-    return Path("data/processed") / (Path(pdf_path).stem + ".pages.json")
+    """Page-level text + metadata — tách khỏi markdown đã ghép."""
+    return Path("data/processed/pages") / (Path(pdf_path).stem + ".pages.json")
 
 
 def write_md_file(path: Path, content: str) -> None:

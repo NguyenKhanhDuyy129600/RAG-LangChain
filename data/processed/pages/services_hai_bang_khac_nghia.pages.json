@@ -1,0 +1,29 @@
+[
+  {
+    "text": "| Mã         | Tên dịch vụ           | Đơn vị   | Giá (đ)    | Ghi chú                                     |\n|------------|-----------------------|----------|------------|---------------------------------------------|\n| DV_CT      | Chụp CT Cone Beam     | Lần      | 800.000    | 3D phục vụ implant / răng khôn              |\n| DV_XRAY    | Chụp X-quang răng     | Phim     | 150.000    | Phim quanh chóp kỹ thuật số                 |\n| DV_ALIGNER | Niềng răng trong suốt | Ca       | 55.000.000 | Khay trong suốt, lịch tái khám 6-8 tuần/lần |\n| DV_BRACE   | Niềng răng mắc cài    | Ca       | 35.000.000 | Trọn gói 24 tháng                           |\n| DV_GUM     | Điều trị viêm nướu    | Lần      | 1.200.000  | Cạo vôi sâu + hướng dẫn chăm sóc tại nhà    |\n| DV_PEDIA   | Khám răng trẻ em      | Lần      | 200.000    | Khám + tư vấn vệ sinh răng miệng cho trẻ    |",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "page": 0,
+      "tier": "T2-docling-table",
+      "visibility": "public"
+    }
+  },
+  {
+    "text": "| Mã         | Tên dịch vụ       | Đơn vị   | Giá (đ)    | Ghi chú         |\n|------------|-------------------|----------|------------|-----------------|\n| DV_SEAL    | Trám bít hố rãnh  | Răng     | 297.500    | Ưu đãi tháng 11 |\n| DV_ROOT    | Điều trị tủy răng | Răng     | 1.530.000  | Ưu đãi tháng 11 |\n| DV_EXTRACT | Nhổ răng khôn     | Răng     | 1.700.000  | Ưu đãi tháng 11 |\n| DV_CROWN   | Răng sứ Zirconia  | Răng     | 5.525.000  | Ưu đãi tháng 11 |\n| DV_IMPLANT | Cấy ghép Implant  | Răng     | 12.750.000 | Ưu đãi tháng 11 |\n| DV_VENEER  | Dán sứ Veneer     | Răng     | 6.800.000  | Ưu đãi tháng 11 |",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "page": 1,
+      "tier": "T2-docling-table",
+      "visibility": "public"
+    }
+  },
+  {
+    "text": "| Ngày       | Sự kiện           | Trạng thái   |\n|------------|-------------------|--------------|\n| 01/01/2027 | Tết Dương lịch    | Nghỉ toàn bộ |\n| 10/03/2027 | Giỗ Tổ Hùng Vương | Nghỉ toàn bộ |",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "page": 2,
+      "tier": "T2-docling-table",
+      "visibility": "public"
+    }
+  }
+]

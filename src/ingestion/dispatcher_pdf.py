@@ -45,8 +45,18 @@ PII_TYPES = {
 }
 
 # SoT clinic public contacts — compare bằng dạng chuẩn hóa, không so raw span.
-PUBLIC_HOTLINES = {"1800.0000", "1900.8811"}
-PUBLIC_EMAILS = {"support@clinic.example.org"}
+PUBLIC_HOTLINES = {
+    "1800.0000",
+    "1900.8811",
+    "0972.411.411",
+    "1900.7141",
+    "028.7307.7141",
+    "02873077141",
+}
+PUBLIC_EMAILS = {
+    "support@clinic.example.org",
+    "nhakhoadongnam@gmail.com",
+}
 
 
 def _phone_digits(value: str) -> str:
