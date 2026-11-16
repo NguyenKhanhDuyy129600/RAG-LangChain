@@ -52,7 +52,9 @@ def parse_page(path: Path, page_num: int, converter: DocumentConverter) -> tuple
 
     # digital — cùng cascade dispatcher_pdf.dispatch_digital (không PII)
     if has_tables(path, page_num):
-        document = docling_to_markdown(path, page_num, converter)
+        document = docling_to_markdown(
+            path, page_num, converter, stitch=True
+        )
         if gate_markdown(document.text):
             return document.text, "T2-docling-table"
         print(f"  page-{page_num} SKIP gate after docling table")

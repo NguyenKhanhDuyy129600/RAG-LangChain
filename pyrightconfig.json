@@ -2,8 +2,9 @@
   "venvPath": ".",
   "venv": "venv",
   "pythonVersion": "3.11",
+  "pythonPath": "venv/Scripts/python.exe",
   "stubPath": "typings",
-  "extraPaths": ["src"],
+  "extraPaths": ["src", "venv/Lib/site-packages"],
   "useLibraryCodeForTypes": true,
   "typeCheckingMode": "standard",
   "exclude": ["venv", "**/venv", "rag-clinic"]

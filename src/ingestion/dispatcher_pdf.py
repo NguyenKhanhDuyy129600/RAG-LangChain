@@ -15,6 +15,7 @@ import pymupdf
 import pymupdf4llm
 
 from docling.document_converter import DocumentConverter
+from table_stitcher import stitch_tables
 from ingestion.pii.validator import validate_candidate
 from ingestion.ocr import ocr_scan
 from ingestion.pii.analyzer import analyze_pii, configure_analyzer
@@ -144,18 +145,21 @@ def docling_to_markdown(
     path: Path,
     page_num: int,
     converter: DocumentConverter,
+    *,
+    stitch: bool = False,
 ) -> NormalizedDocument:
-
-        result = converter.convert(
+    if stitch:
+        # Cả PDF rồi stitch — page_range 1 trang thì không có gì để ghép
+        doc = stitch_tables(converter.convert(path).document)
+    else:
+        doc = converter.convert(
             path,
             page_range=(page_num + 1, page_num + 1),
-        )
+        ).document
 
-        markdown = result.document.export_to_markdown()
-
-        return NormalizedDocument(
-            markdown, str(path), page_num, "docling"  
-        )
+    return NormalizedDocument(
+        doc.export_to_markdown(), str(path), page_num, "docling"
+    )
 
 
 def pymupdf4llm_to_document(
@@ -385,9 +389,11 @@ def dispatch_digital(
     analyzer,
     store: TokenMappingStore,
 ) -> DispatcherResult:
-    # PDF có bảng -> Docling
+    # PDF có bảng -> Docling + table-stitcher (multi-page)
     if has_tables(path, page_num):
-        document = docling_to_markdown(path, page_num, converter)
+        document = docling_to_markdown(
+            path, page_num, converter, stitch=True
+        )
         if not gate_markdown(document.text):
             return skip_result(
                 path, page_num, "digital", "T3", "paid-stub", "PAID-stub",

@@ -244,6 +244,21 @@ def make_co_vien(path: Path, rows: list[dict]) -> None:
     c.save()
 
 
+def make_mat_ten_cot(path: Path, rows: list[dict]) -> None:
+    """Một trang, bảng có viền nhưng KHÔNG có hàng tên cột từ đầu (không phải cắt trang)."""
+    c = new_canvas(path)
+    header_bar(c, "BẢNG GIÁ DỊCH VỤ")
+    y = H - 80
+    # Không gọi draw_row HEADERS — chỉ data
+    for row in rows[:12]:
+        draw_row(c, y, service_cells(row), COL_W, header=False, grid=True)
+        y -= 24
+        if y < 60:
+            break
+    footer_bar(c, 1, 1)
+    c.save()
+
+
 def make_khong_vien(path: Path, rows: list[dict]) -> None:
     """Không viền + hàng đầu dính cột Mã|Tên → malformed 4 cột."""
     c = new_canvas(path)
@@ -654,6 +669,10 @@ def main() -> None:
             "Trang 2 không header cột → stitch",
         ),
         (
+            "services_bang_gia_mat_ten_cot.pdf",
+            "1 trang, không có hàng tên cột từ đầu (không phải cắt multi-page)",
+        ),
+        (
             "services_hai_bang_khac_nghia.pdf",
             "Niêm yết + KM + lịch nghỉ → không concat / lịch → narrative",
         ),
@@ -682,6 +701,7 @@ def main() -> None:
     make_co_vien(OUT_DIR / "services_bang_gia_co_vien.pdf", rows)
     make_khong_vien(OUT_DIR / "services_bang_gia_khong_vien.pdf", rows)
     make_2_trang(OUT_DIR / "services_bang_gia_2_trang.pdf", rows)
+    make_mat_ten_cot(OUT_DIR / "services_bang_gia_mat_ten_cot.pdf", rows)
     make_hai_bang_khac_nghia(OUT_DIR / "services_hai_bang_khac_nghia.pdf", rows)
     make_policy_narrative(OUT_DIR / "chinh_sach_dat_huy.pdf")
     make_gioi_thieu(OUT_DIR / "gioi_thieu_phong_kham.pdf")

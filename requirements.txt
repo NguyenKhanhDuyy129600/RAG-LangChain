@@ -13,3 +13,4 @@ langchain-cohere
 cohere
 ragas
 datasets
+infermap
