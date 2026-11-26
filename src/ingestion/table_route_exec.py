@@ -209,16 +209,17 @@ def build_replacement_text(
             f"(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)"
         )
 
-    if decision.route == TableRoute.VECTOR:
-        rows_text = df.apply(
-            lambda row: ", ".join(
-                f"{col}: {val}" for col, val in row.items() if bool(pd.notna(val))
-            ),
-            axis=1,
-        ).tolist()
-        return "\n".join(rows_text)
+    if decision.route == TableRoute.REVIEW:
+        return REVIEW_PLACEHOLDER
 
-    return REVIEW_PLACEHOLDER
+    # Không SQL/REVIEW → flatten narrative (vector mặc định)
+    rows_text = df.apply(
+        lambda row: ", ".join(
+            f"{col}: {val}" for col, val in row.items() if bool(pd.notna(val))
+        ),
+        axis=1,
+    ).tolist()
+    return "\n".join(rows_text)
 
 
 def append_review_queue(
@@ -359,8 +360,9 @@ if __name__ == "__main__":
             continue
         print(f"=== {result.source_file} (in-place)")
         for p in result.tables:
+            route_label = p.decision.route.value if p.decision.route else "narrative"
             print(
-                f"  route={p.decision.route.value}"
+                f"  route={route_label}"
                 f" sql={p.decision.sql_table}"
                 f" reason={p.decision.reason}"
             )

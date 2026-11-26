@@ -21,7 +21,6 @@ DB_PATH = str(_PROJECT_ROOT / "data" / "public" / "sql" / "clinic.db")
 
 class TableRoute(str, Enum):
     SQL = "sql"
-    VECTOR = "vector"
     REVIEW = "review"
 
 
@@ -36,7 +35,9 @@ class MarkdownTableContract:
 
 @dataclass(frozen=True)
 class RouteDecision:
-    route: TableRoute
+    """route=None → không SQL/REVIEW → flatten narrative (vector mặc định)."""
+
+    route: TableRoute | None
     sql_table: str | None = None
     reason: str | None = None
 
@@ -85,7 +86,6 @@ def _core_hit_status(mapped: dict[str, str], core: list[str]) -> str:
     return "none"
 
 
-_SERVICE_ID_HEADER = re.compile(r"^DV_[A-Z0-9_]+$", re.IGNORECASE)
 _PRICE_HEADER = re.compile(r"^\d{1,3}([.,]\d{3})+$")
 
 
@@ -93,7 +93,7 @@ def headers_look_like_data(df: pd.DataFrame) -> bool:
     """True khi 'header' thực ra là giá trị dữ liệu (mất hàng tên cột)."""
     for col in df.columns:
         name = str(col).strip()
-        if _SERVICE_ID_HEADER.match(name) or _PRICE_HEADER.match(name):
+        if _PRICE_HEADER.match(name):
             return True
     return False
 
@@ -132,7 +132,8 @@ def route_table(df: pd.DataFrame, schema: dict[str, Any] = SQL_SCHEMA) -> RouteD
             route=TableRoute.REVIEW,
             reason="Header giống dữ liệu (có thể mất tên cột)",
         )
-    return RouteDecision(route=TableRoute.VECTOR, reason="Không khớp cột core nào")
+    # Không phải SQL/REVIEW → exec sẽ flatten như narrative
+    return RouteDecision(route=None, reason="Không khớp cột core nào")
 
 
 # --- 3. TRÍCH XUẤT BẢNG + VỊ TRÍ ---
@@ -162,7 +163,8 @@ if __name__ == "__main__":
         text = test_file.read_text(encoding="utf-8")
         for i, t_data in enumerate(extract_markdown_tables_with_position(text)):
             decision = route_table(t_data["df"])
+            route_label = decision.route.value if decision.route else "narrative"
             print(
                 f"[{i}] cols={list(t_data['df'].columns)} "
-                f"→ {decision.route.value} sql={decision.sql_table} ({decision.reason})"
+                f"→ {route_label} sql={decision.sql_table} ({decision.reason})"
             )
