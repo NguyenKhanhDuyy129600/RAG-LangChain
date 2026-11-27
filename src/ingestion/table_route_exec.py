@@ -89,7 +89,6 @@ def generate_table_description_with_llm(
     payload = {
         "table_name": table_name,
         "columns": columns,
-        "sample_rows": sample_rows[:2],
     }
     model_name = Settings.MEDIUM_LLM_MODEL or Settings.LLM_MODEL
     if not model_name or not Settings.OPENAI_API_KEY:
@@ -350,7 +349,6 @@ def execute_markdown_folder(
             continue
         results.append(execute_markdown_file(md_path, schema, write=True))
     return results
-
 
 if __name__ == "__main__":
     results = execute_markdown_folder(DEFAULT_MD_DIR)
