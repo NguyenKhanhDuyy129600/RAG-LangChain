@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "doc_id": "quy_trinh_kham_benh",
+  "source_file": "quy_trinh_kham_benh.pdf",
+  "md_sha256": "2a180e3d704d514a08e2223ed88c37d4e75e1f7e13d1a900da26a8a9bfeb79fa",
+  "created_by": {
+    "parse": "2026-11-28T17:36:15.922117+00:00",
+    "route": "2026-11-28T17:43:42.892094+00:00"
+  },
+  "pages": [
+    {
+      "page": 0,
+      "text": "**QUY TRÌNH KHÁM — NHA KHOA ĐÔNG NAM** \n\nĐể được đón tiếp đúng giờ tại 411 Nguyễn Kiệm hoặc 614 Lê Hồng Phong, vui lòng tuân thủ quy trình: \n\n1. Đặt lịch hẹn: Gọi 0972.411.411 hoặc 1900.7141. Khám/tư vấn miễn phí; CT Cone Beam 3D khi cần. \n\n2. Đến phòng khám: Có mặt trước giờ hẹn khoảng 15 phút. Mang CMND/CCCD; mang thêm phim cũ nếu có. \n\n3. Thăm khám và tư vấn: Bác sĩ khám, chỉ định chụp phim nếu cần, giải thích và báo giá trước điều trị. \n\n4. Thống nhất phác đồ: Xác nhận chi phí, lịch điều trị và điều kiện bảo hành (nếu có thẻ). \n\n5. Tiến hành điều trị: Thực hiện theo phác đồ đã thống nhất; tái khám theo lịch trên phiếu/thẻ. \n\n- **Lưu ý: Thắc mắc lịch/chi phí/bảo hành — lễ tân hoặc hotline 0972.411.411 (T2–T7, 08:00–18:00).** \n\nTrang 1/1  |  Nha Khoa Đông Nam  |  Hotline 0972.411.411 \n\n",
+      "metadata": {
+        "source": "quy_trinh_kham_benh.pdf",
+        "unit": "page-0",
+        "tier": "T1-pymupdf4llm",
+        "species": "digital",
+        "section": "body",
+        "ingest_date": "2026-11-29",
+        "pii_ok": true,
+        "mapping_key": null,
+        "page": 0,
+        "visibility": "public"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "type": "narrative",
+      "text": "<!-- page-0 -->\n\n**QUY TRÌNH KHÁM — NHA KHOA ĐÔNG NAM** \n\nĐể được đón tiếp đúng giờ tại 411 Nguyễn Kiệm hoặc 614 Lê Hồng Phong, vui lòng tuân thủ quy trình: \n\n1. Đặt lịch hẹn: Gọi 0972.411.411 hoặc 1900.7141. Khám/tư vấn miễn phí; CT Cone Beam 3D khi cần. \n\n2. Đến phòng khám: Có mặt trước giờ hẹn khoảng 15 phút. Mang CMND/CCCD; mang thêm phim cũ nếu có. \n\n3. Thăm khám và tư vấn: Bác sĩ khám, chỉ định chụp phim nếu cần, giải thích và báo giá trước điều trị. \n\n4. Thống nhất phác đồ: Xác nhận chi phí, lịch điều trị và điều kiện bảo hành (nếu có thẻ). \n\n5. Tiến hành điều trị: Thực hiện theo phác đồ đã thống nhất; tái khám theo lịch trên phiếu/thẻ. \n\n- **Lưu ý: Thắc mắc lịch/chi phí/bảo hành — lễ tân hoặc hotline 0972.411.411 (T2–T7, 08:00–18:00).** \n\nTrang 1/1  |  Nha Khoa Đông Nam  |  Hotline 0972.411.411 \n\n",
+      "sql_table": null,
+      "reason": null,
+      "start": 0,
+      "end": 816,
+      "pages": [
+        0
+      ]
+    }
+  ]
+}

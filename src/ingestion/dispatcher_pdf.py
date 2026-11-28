@@ -9,7 +9,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from datetime import date
 from collections import Counter
-import json
    
 import pymupdf
 import pymupdf4llm
@@ -24,11 +23,11 @@ from ingestion.pii.pipeline import process_pii_document
 from ingestion.quality import IngestMetadata, quality_check
 from ingestion.common import (
     cal_md,
-    cal_pages_json,
     write_md_file,
     gate_markdown,
     has_tables,
 )
+from ingestion.bundle import PageModel, bundle_path, new_bundle, save_bundle
 
 
 # =========================================================
@@ -231,61 +230,6 @@ def ok_result(
         mapping_key=mapping_key if mapping_key is not None else metadata.mapping_key,
         metadata=metadata,
     )
-
-
-# def pii_skipped(
-#     text: str,
-#     path: Path,
-#     species: str,
-#     tier: str,
-#     cost: str,
-#     page_num: int,
-#     analyzer,
-#     pii_types,
-# ) -> DispatcherResult | None:
-
-#     candidates = analyze_pii(text, analyzer, list(PII_TYPES))
-
-#     blocked_entities = []
-
-#     for candidate in candidates:
-#         if candidate.entity_type not in pii_types:
-#             continue
-#         print(
-#             "Type:", candidate.entity_type,
-#             "Score:", candidate.score,
-#             "Detected:", repr(text[candidate.start:candidate.end])
-#         )
-#         detected = text[candidate.start:candidate.end]
-#         validation = validate_candidate(text, candidate)
-
-#         if validation is not None:
-#             print(
-#                 "Validation:",
-#                 candidate.entity_type,
-#                 validation.status,
-#                 validation.detail,
-#                 validation.reason,
-#             )
-#         else:
-#             print("Validation: NOT_SUPPORTED", candidate.entity_type)
-
-#         if _is_public_data_allowlisted(
-#             candidate.entity_type,
-#             detected,
-#             validation,
-#         ):
-#             continue
-
-#         blocked_entities.append(candidate)
-
-#     if blocked_entities:
-#         return skip_result(
-#             path, page_num, species, tier, "pii", cost,
-#         )
-
-#     return None
-
 
 def accept_parsed_page(
     document: NormalizedDocument,
@@ -567,9 +511,8 @@ def build_ledger(
     contents = []
     pages = []
 
-    # Đường dẫn Markdown đầu ra của PDF này
+    # Đường dẫn Markdown + bundle đầu ra của PDF này
     md_path = cal_md(file_path)
-    pages_path = cal_pages_json(file_path)
 
     try:
         with pymupdf.open(file_path) as doc:
@@ -657,22 +600,30 @@ def build_ledger(
     # -------------------------
 
     if contents:
-        write_md_file(
-            md_path,
-            "\n\n---\n\n".join(contents),
+        md_text = "\n\n---\n\n".join(contents)
+        write_md_file(md_path, md_text)
+        bundle = new_bundle(
+            doc_id=file_path.stem,
+            md_text=md_text,
+            pages=[
+                PageModel(
+                    page=int(p["metadata"].get("page", i)),
+                    text=p["text"],
+                    metadata=p["metadata"],
+                )
+                for i, p in enumerate(pages)
+            ],
+            source_file=file_path.name,
         )
-        pages_path.parent.mkdir(parents=True, exist_ok=True)
-        pages_path.write_text(
-            json.dumps(pages, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        save_bundle(bundle)
 
     else:
         if md_path.exists():
             # Xóa output cũ nếu không có trang PASS
             md_path.unlink()
-        if pages_path.exists():
-            pages_path.unlink()
+        stale_bundle = bundle_path(file_path.stem)
+        if stale_bundle.exists():
+            stale_bundle.unlink()
 
     # -------------------------
     # GHI LEDGER

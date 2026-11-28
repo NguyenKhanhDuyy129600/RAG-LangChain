@@ -4,12 +4,15 @@ Theo công bố tại nhakhoadongnam.vn/chinh-sach-bao-hanh/. Dịch vụ có th
 
 ## 1. Thời hạn bảo hành
 
-Loại phục hình: Trụ Implant, Thời gian BH: Trọn đời trụ, Ghi chú: Theo dòng trụ đã chọn
-Loại phục hình: Răng sứ Ceramco III, Thời gian BH: 3 năm, Ghi chú: BH khi sút/sứt do lỗi KT
-Loại phục hình: Răng sứ Titan, Thời gian BH: 5 năm, Ghi chú: Theo thẻ bảo hành
-Loại phục hình: Răng toàn sứ Zirconia, Thời gian BH: 10 năm, Ghi chú: Theo thẻ bảo hành
-Loại phục hình: Răng HI-Zirconia, Thời gian BH: 15 năm, Ghi chú: Theo thẻ bảo hành
-Loại phục hình: Veneer Laminate, Thời gian BH: 10 năm, Ghi chú: Theo thẻ bảo hành
+| Loại phục hình        | Thời gian BH   | Ghi chú                  |
+|-----------------------|----------------|--------------------------|
+| Trụ Implant           | Trọn đời trụ   | Theo dòng trụ đã chọn    |
+| Răng sứ Ceramco III   | 3 năm          | BH khi sút/sứt do lỗi KT |
+| Răng sứ Titan         | 5 năm          | Theo thẻ bảo hành        |
+| Răng toàn sứ Zirconia | 10 năm         | Theo thẻ bảo hành        |
+| Răng HI-Zirconia      | 15 năm         | Theo thẻ bảo hành        |
+| Veneer Laminate       | 10 năm         | Theo thẻ bảo hành        |
+
 ## 2. Trường hợp từ chối / không áp dụng
 
 - Răng gãy/vỡ do tai nạn, va đập hoặc ăn nhai đồ quá cứng (theo điều kiện trên chính sách).

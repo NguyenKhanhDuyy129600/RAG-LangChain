@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "doc_id": "services_bang_gia_mat_ten_cot",
+  "source_file": "services_bang_gia_mat_ten_cot.pdf",
+  "md_sha256": "38c8d48857c67c1b30900354e4cd2a8571331f5299900be83b07e6a6ba16f2b4",
+  "created_by": {
+    "parse": "2026-11-28T17:37:48.538386+00:00",
+    "route": "2026-11-28T18:05:59.653736+00:00"
+  },
+  "pages": [
+    {
+      "page": 0,
+      "text": "| DV_CT      | Chụp CT Cone Beam     | Lần   | 800.000    | 3D phục vụ implant / răng khôn              |\n|------------|-----------------------|-------|------------|---------------------------------------------|\n| DV_XRAY    | Chụp X-quang răng     | Phim  | 150.000    | Phim quanh chóp kỹ thuật số                 |\n| DV_ALIGNER | Niềng răng trong suốt | Ca    | 55.000.000 | Khay trong suốt, lịch tái khám 6-8 tuần/lần |\n| DV_BRACE   | Niềng răng mắc cài    | Ca    | 35.000.000 | Trọn gói 24 tháng                           |\n| DV_GUM     | Điều trị viêm nướu    | Lần   | 1.200.000  | Cạo vôi sâu + hướng dẫn chăm sóc tại nhà    |\n| DV_PEDIA   | Khám răng trẻ em      | Lần   | 200.000    | Khám + tư vấn vệ sinh răng miệng cho trẻ    |\n| DV_SEAL    | Trám bít hố rãnh      | Răng  | 350.000    | Phòng sâu răng hàm cho trẻ                  |\n| DV_ROOT    | Điều trị tủy răng     | Răng  | 1.800.000  | Lấy tủy + trám bít ống tủy                  |\n| DV_EXTRACT | Nhổ răng khôn         | Răng  | 2.000.000  | Răng khôn mọc lệch, có thể cần tiểu phẫu    |\n| DV_CROWN   | Răng sứ Zirconia      | Răng  | 6.500.000  | Mão sứ không kim loại, bảo hành 5 năm       |\n| DV_IMPLANT | Cấy ghép Implant      | Răng  | 15.000.000 | Trọn gói, bảo hành 10 năm                   |\n| DV_VENEER  | Dán sứ Veneer         | Răng  | 8.000.000  | Mặt dán sứ mỏng, bảo tồn men răng           |",
+      "metadata": {
+        "source": "services_bang_gia_mat_ten_cot.pdf",
+        "unit": "page-0",
+        "tier": "T2-docling-table",
+        "species": "digital",
+        "section": "body",
+        "ingest_date": "2026-11-29",
+        "pii_ok": true,
+        "mapping_key": null,
+        "page": 0,
+        "visibility": "public"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "type": "narrative",
+      "text": "<!-- page-0 -->\n\n",
+      "sql_table": null,
+      "reason": null,
+      "start": 0,
+      "end": 17,
+      "pages": [
+        0
+      ],
+      "source_markdown": null
+    },
+    {
+      "type": "review",
+      "text": "[BẢNG DỮ LIỆU CẦN KIỂM TRA LẠI - KHÔNG KHẢ DỤNG]",
+      "sql_table": null,
+      "reason": "Header giống dữ liệu (có thể mất tên cột)",
+      "start": 17,
+      "end": 1394,
+      "pages": [
+        0
+      ],
+      "source_markdown": "| DV_CT      | Chụp CT Cone Beam     | Lần   | 800.000    | 3D phục vụ implant / răng khôn              |\n|------------|-----------------------|-------|------------|---------------------------------------------|\n| DV_XRAY    | Chụp X-quang răng     | Phim  | 150.000    | Phim quanh chóp kỹ thuật số                 |\n| DV_ALIGNER | Niềng răng trong suốt | Ca    | 55.000.000 | Khay trong suốt, lịch tái khám 6-8 tuần/lần |\n| DV_BRACE   | Niềng răng mắc cài    | Ca    | 35.000.000 | Trọn gói 24 tháng                           |\n| DV_GUM     | Điều trị viêm nướu    | Lần   | 1.200.000  | Cạo vôi sâu + hướng dẫn chăm sóc tại nhà    |\n| DV_PEDIA   | Khám răng trẻ em      | Lần   | 200.000    | Khám + tư vấn vệ sinh răng miệng cho trẻ    |\n| DV_SEAL    | Trám bít hố rãnh      | Răng  | 350.000    | Phòng sâu răng hàm cho trẻ                  |\n| DV_ROOT    | Điều trị tủy răng     | Răng  | 1.800.000  | Lấy tủy + trám bít ống tủy                  |\n| DV_EXTRACT | Nhổ răng khôn         | Răng  | 2.000.000  | Răng khôn mọc lệch, có thể cần tiểu phẫu    |\n| DV_CROWN   | Răng sứ Zirconia      | Răng  | 6.500.000  | Mão sứ không kim loại, bảo hành 5 năm       |\n| DV_IMPLANT | Cấy ghép Implant      | Răng  | 15.000.000 | Trọn gói, bảo hành 10 năm                   |\n| DV_VENEER  | Dán sứ Veneer         | Răng  | 8.000.000  | Mặt dán sứ mỏng, bảo tồn men răng           |"
+    }
+  ],
+  "overrides": {}
+}

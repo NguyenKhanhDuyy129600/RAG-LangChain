@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "doc_id": "chinh_sach_bao_hanh",
+  "source_file": "chinh_sach_bao_hanh.pdf",
+  "md_sha256": "6ed0f2ff744a1373de7e1245ea139c69a2c75ca9cdc84f921bef90950edd5dd8",
+  "created_by": {
+    "parse": "2026-11-28T17:36:05.882794+00:00",
+    "route": "2026-11-28T17:43:42.839972+00:00"
+  },
+  "pages": [
+    {
+      "page": 0,
+      "text": "Theo công bố tại nhakhoadongnam.vn/chinh-sach-bao-hanh/. Dịch vụ có thẻ: mang thẻ đến nha khoa để được hỗ trợ.\n\n## 1. Thời hạn bảo hành\n\n| Loại phục hình        | Thời gian BH   | Ghi chú                  |\n|-----------------------|----------------|--------------------------|\n| Trụ Implant           | Trọn đời trụ   | Theo dòng trụ đã chọn    |\n| Răng sứ Ceramco III   | 3 năm          | BH khi sút/sứt do lỗi KT |\n| Răng sứ Titan         | 5 năm          | Theo thẻ bảo hành        |\n| Răng toàn sứ Zirconia | 10 năm         | Theo thẻ bảo hành        |\n| Răng HI-Zirconia      | 15 năm         | Theo thẻ bảo hành        |\n| Veneer Laminate       | 10 năm         | Theo thẻ bảo hành        |\n\n## 2. Trường hợp từ chối / không áp dụng\n\n- Răng gãy/vỡ do tai nạn, va đập hoặc ăn nhai đồ quá cứng (theo điều kiện trên chính sách).\n- Dịch vụ điều trị bệnh lý (tủy, nha chu, nhổ răng, chỉnh nha, tẩy trắng…) theo danh mục không BH dài hạn.\n- Không mang thẻ bảo hành khi yêu cầu hỗ trợ (với dịch vụ có phát hành thẻ).\n\nHotline hỗ trợ: 0972.411.411",
+      "metadata": {
+        "source": "chinh_sach_bao_hanh.pdf",
+        "unit": "page-0",
+        "tier": "T2-docling-table",
+        "species": "digital",
+        "section": "body",
+        "ingest_date": "2026-11-29",
+        "pii_ok": true,
+        "mapping_key": null,
+        "page": 0,
+        "visibility": "public"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "type": "narrative",
+      "text": "<!-- page-0 -->\n\nTheo công bố tại nhakhoadongnam.vn/chinh-sach-bao-hanh/. Dịch vụ có thẻ: mang thẻ đến nha khoa để được hỗ trợ.\n\n## 1. Thời hạn bảo hành\n\n",
+      "sql_table": null,
+      "reason": null,
+      "start": 0,
+      "end": 154,
+      "pages": [
+        0
+      ]
+    },
+    {
+      "type": "narrative",
+      "text": "Loại phục hình: Trụ Implant, Thời gian BH: Trọn đời trụ, Ghi chú: Theo dòng trụ đã chọn\nLoại phục hình: Răng sứ Ceramco III, Thời gian BH: 3 năm, Ghi chú: BH khi sút/sứt do lỗi KT\nLoại phục hình: Răng sứ Titan, Thời gian BH: 5 năm, Ghi chú: Theo thẻ bảo hành\nLoại phục hình: Răng toàn sứ Zirconia, Thời gian BH: 10 năm, Ghi chú: Theo thẻ bảo hành\nLoại phục hình: Răng HI-Zirconia, Thời gian BH: 15 năm, Ghi chú: Theo thẻ bảo hành\nLoại phục hình: Veneer Laminate, Thời gian BH: 10 năm, Ghi chú: Theo thẻ bảo hành",
+      "sql_table": null,
+      "reason": "Không khớp cột core nào",
+      "start": 154,
+      "end": 714,
+      "pages": [
+        0
+      ]
+    },
+    {
+      "type": "narrative",
+      "text": "\n## 2. Trường hợp từ chối / không áp dụng\n\n- Răng gãy/vỡ do tai nạn, va đập hoặc ăn nhai đồ quá cứng (theo điều kiện trên chính sách).\n- Dịch vụ điều trị bệnh lý (tủy, nha chu, nhổ răng, chỉnh nha, tẩy trắng…) theo danh mục không BH dài hạn.\n- Không mang thẻ bảo hành khi yêu cầu hỗ trợ (với dịch vụ có phát hành thẻ).\n\nHotline hỗ trợ: 0972.411.411",
+      "sql_table": null,
+      "reason": null,
+      "start": 714,
+      "end": 1062,
+      "pages": [
+        0
+      ]
+    }
+  ]
+}

@@ -20,12 +20,16 @@ DB_PATH = str(_PROJECT_ROOT / "data" / "public" / "sql" / "clinic.db")
 
 
 class TableRoute(str, Enum):
+    """Nhánh xử lý bảng: SQL (đổ catalog) hoặc REVIEW (người xem)."""
+
     SQL = "sql"
     REVIEW = "review"
 
 
 @dataclass(frozen=True)
 class MarkdownTableContract:
+    """Một bảng trong file: vị trí [start:end] + markdown gốc + text thay thế khi không còn bảng."""
+
     source_file: str
     start: int
     end: int
@@ -35,7 +39,12 @@ class MarkdownTableContract:
 
 @dataclass(frozen=True)
 class RouteDecision:
-    """route=None → không SQL/REVIEW → flatten narrative (vector mặc định)."""
+    """Kết quả route_table.
+
+    route=SQL → sql_table là tên bảng schema (vd. services).
+    route=REVIEW → không tin, để người/pipeline sau xử lý.
+    route=None → không phải catalog: exec flatten thành narrative (vector).
+    """
 
     route: TableRoute | None
     sql_table: str | None = None
@@ -44,6 +53,8 @@ class RouteDecision:
 
 @dataclass(frozen=True)
 class ProcessedTable:
+    """Một bảng đã extract + đã route: vị trí (contract) gắn với quyết định (decision)."""
+
     contract: MarkdownTableContract
     decision: RouteDecision
 
@@ -51,10 +62,20 @@ class ProcessedTable:
 # --- 1. CÁC HÀM HELPER ---
 
 def normalize_header(name: str) -> str:
+    """Chuẩn hóa tên cột để so khớp: trim, lower, gộp khoảng trắng.
+
+    Input:  "Giá (đ)" / "  Mã dịch vụ  "
+    Output: "giá (đ)" / "mã dịch vụ"
+    """
     return " ".join(str(name).strip().lower().split())
 
 
 def build_alias_lookup(columns: dict[str, list[str]]) -> dict[str, str]:
+    """Lật schema columns → lookup header đã normalize → tên cột SQL.
+
+    Input:  {"service_name": ["Tên dịch vụ", "Tên"], ...}  (từ SQL_SCHEMA[table]["columns"])
+    Output: {"service_name": "service_name", "tên dịch vụ": "service_name", "tên": "service_name", ...}
+    """
     lookup: dict[str, str] = {}
     for sql_col, aliases in columns.items():
         lookup[normalize_header(sql_col)] = sql_col
@@ -64,7 +85,12 @@ def build_alias_lookup(columns: dict[str, list[str]]) -> dict[str, str]:
 
 
 def map_df_columns_to_sql(df: pd.DataFrame, columns: dict[str, list[str]]) -> dict[str, str]:
-    """Output: {sql_col: markdown_col}"""
+    """Khớp header DataFrame với alias schema; mỗi cột SQL chỉ lấy 1 header markdown (gặp trước thắng).
+
+    Input:  df.columns = ["Mã", "Tên dịch vụ", "Giá (đ)"]; columns = SQL_SCHEMA["services"]["columns"]
+    Output: {"service_id": "Mã", "service_name": "Tên dịch vụ", "price_vnd": "Giá (đ)"}
+    Header markdown không có trong alias → bỏ qua (không vào dict).
+    """
     lookup = build_alias_lookup(columns)
     mapped: dict[str, str] = {}
     for md_col in df.columns:
@@ -77,6 +103,11 @@ def map_df_columns_to_sql(df: pd.DataFrame, columns: dict[str, list[str]]) -> di
 
 
 def _core_hit_status(mapped: dict[str, str], core: list[str]) -> str:
+    """Đếm cột core đã khớp trong mapped.
+
+    Input:  mapped keys = cột SQL đã map; core = ["service_id", "service_name", "price_vnd"]
+    Output: "full" (đủ hết core) | "some" (một phần) | "none" (không cột core nào).
+    """
     core_set = set(core)
     matched_core = core_set.intersection(mapped.keys())
     if matched_core == core_set:
@@ -90,7 +121,7 @@ _PRICE_HEADER = re.compile(r"^\d{1,3}([.,]\d{3})+$")
 
 
 def headers_look_like_data(df: pd.DataFrame) -> bool:
-    """True khi 'header' thực ra là giá trị dữ liệu (mất hàng tên cột)."""
+    """True khi tên cột trông như số tiền (vd. 150.000) — thường do markdown mất hàng header."""
     for col in df.columns:
         name = str(col).strip()
         if _PRICE_HEADER.match(name):
@@ -101,6 +132,13 @@ def headers_look_like_data(df: pd.DataFrame) -> bool:
 # --- 2. HÀM ROUTE ---
 
 def route_table(df: pd.DataFrame, schema: dict[str, Any] = SQL_SCHEMA) -> RouteDecision:
+    """Quyết định bảng markdown đi SQL, REVIEW, hay narrative (route=None).
+
+    Duyệt từng bảng trong schema: map cột → xem core full/some/none.
+    - đúng 1 bảng full core → SQL + tên bảng
+    - ≥2 bảng full, hoặc chỉ some, hoặc header giống giá → REVIEW + reason
+    - không khớp gì → None (exec flatten như văn xuôi)
+    """
     full_hits: list[str] = []
     partial_reasons: list[str] = []
 
@@ -139,6 +177,12 @@ def route_table(df: pd.DataFrame, schema: dict[str, Any] = SQL_SCHEMA) -> RouteD
 # --- 3. TRÍCH XUẤT BẢNG + VỊ TRÍ ---
 
 def extract_markdown_tables_with_position(markdown_text: str) -> list[dict]:
+    """Tìm khối `| ... |` trong markdown, parse thành DataFrame kèm vị trí ký tự.
+
+    Input:  toàn bộ text file .md
+    Output: list dict {start, end, table_markdown, df}. Khối parse fail → bỏ, không raise.
+    start/end dùng để exec thay đúng đoạn bảng, không đụng text xung quanh.
+    """
     pattern = re.compile(r"((?:^\|.*\|[ \t]*\n?)+)", re.MULTILINE)
     results = []
     for match in pattern.finditer(markdown_text):

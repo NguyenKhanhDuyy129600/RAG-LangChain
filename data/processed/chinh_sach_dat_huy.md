@@ -8,8 +8,11 @@
 
 ## Bảng xử lý khi thay đổi lịch hẹn:
 
-Trường hợp: Hủy / đổi lịch sớm, Hướng xử lý: Liên hệ lễ tân hoặc 0972.411.411
-Trường hợp: Đến trễ giờ hẹn, Hướng xử lý: Có thể phải xếp lại slot trong ngày
-Trường hợp: Không đến đúng lịch, Hướng xử lý: Liên hệ lại để đặt lịch mới
+| Trường hợp          | Hướng xử lý                         |
+|---------------------|-------------------------------------|
+| Hủy / đổi lịch sớm  | Liên hệ lễ tân hoặc 0972.411.411    |
+| Đến trễ giờ hẹn     | Có thể phải xếp lại slot trong ngày |
+| Không đến đúng lịch | Liên hệ lại để đặt lịch mới         |
+
 4. Khám và tư vấn 1:1 được miễn phí; chụp CT Cone Beam 3D khi bác sĩ chỉ định đánh giá.
 5. Giá dịch vụ theo bảng giá niêm yết tại quầy / website nhakhoadongnam.com.

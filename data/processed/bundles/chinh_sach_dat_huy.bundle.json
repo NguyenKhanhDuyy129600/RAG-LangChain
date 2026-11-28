@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "doc_id": "chinh_sach_dat_huy",
+  "source_file": "chinh_sach_dat_huy.pdf",
+  "md_sha256": "765f171cc51494cc5b486049420fc50252da2b9c684a1acac4171c92b78e1e5e",
+  "created_by": {
+    "parse": "2026-11-28T17:36:13.949698+00:00",
+    "route": "2026-11-28T17:43:42.860384+00:00"
+  },
+  "pages": [
+    {
+      "page": 0,
+      "text": "## CHÍNH SÁCH ĐẶT LỊCH - NHA KHOA ĐÔNG NAM\n\n1. Đặt lịch trước qua hotline 0972.411.411 hoặc tổng đài 1900.7141.\n2. Giờ làm việc: Thứ Hai - Thứ Bảy, 08:00 - 18:00 tại hai cơ sở TP.HCM.\n3. Cơ sở 1: 411 Nguyễn Kiệm, Phường Đức Nhuận. Cơ sở 2: 614 Lê Hồng Phong, Phường Vườn Lài.\n\n## Bảng xử lý khi thay đổi lịch hẹn:\n\n| Trường hợp          | Hướng xử lý                         |\n|---------------------|-------------------------------------|\n| Hủy / đổi lịch sớm  | Liên hệ lễ tân hoặc 0972.411.411    |\n| Đến trễ giờ hẹn     | Có thể phải xếp lại slot trong ngày |\n| Không đến đúng lịch | Liên hệ lại để đặt lịch mới         |\n\n4. Khám và tư vấn 1:1 được miễn phí; chụp CT Cone Beam 3D khi bác sĩ chỉ định đánh giá.\n5. Giá dịch vụ theo bảng giá niêm yết tại quầy / website nhakhoadongnam.com.",
+      "metadata": {
+        "source": "chinh_sach_dat_huy.pdf",
+        "unit": "page-0",
+        "tier": "T2-docling-table",
+        "species": "digital",
+        "section": "body",
+        "ingest_date": "2026-11-29",
+        "pii_ok": true,
+        "mapping_key": null,
+        "page": 0,
+        "visibility": "public"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "type": "narrative",
+      "text": "<!-- page-0 -->\n\n## CHÍNH SÁCH ĐẶT LỊCH - NHA KHOA ĐÔNG NAM\n\n1. Đặt lịch trước qua hotline 0972.411.411 hoặc tổng đài 1900.7141.\n2. Giờ làm việc: Thứ Hai - Thứ Bảy, 08:00 - 18:00 tại hai cơ sở TP.HCM.\n3. Cơ sở 1: 411 Nguyễn Kiệm, Phường Đức Nhuận. Cơ sở 2: 614 Lê Hồng Phong, Phường Vườn Lài.\n\n## Bảng xử lý khi thay đổi lịch hẹn:\n\n",
+      "sql_table": null,
+      "reason": null,
+      "start": 0,
+      "end": 332,
+      "pages": [
+        0
+      ]
+    },
+    {
+      "type": "narrative",
+      "text": "Trường hợp: Hủy / đổi lịch sớm, Hướng xử lý: Liên hệ lễ tân hoặc 0972.411.411\nTrường hợp: Đến trễ giờ hẹn, Hướng xử lý: Có thể phải xếp lại slot trong ngày\nTrường hợp: Không đến đúng lịch, Hướng xử lý: Liên hệ lại để đặt lịch mới",
+      "sql_table": null,
+      "reason": "Không khớp cột core nào",
+      "start": 332,
+      "end": 642,
+      "pages": [
+        0
+      ]
+    },
+    {
+      "type": "narrative",
+      "text": "\n4. Khám và tư vấn 1:1 được miễn phí; chụp CT Cone Beam 3D khi bác sĩ chỉ định đánh giá.\n5. Giá dịch vụ theo bảng giá niêm yết tại quầy / website nhakhoadongnam.com.",
+      "sql_table": null,
+      "reason": null,
+      "start": 642,
+      "end": 807,
+      "pages": [
+        0
+      ]
+    }
+  ]
+}

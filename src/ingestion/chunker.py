@@ -6,9 +6,10 @@ from langchain_text_splitters import (
     RecursiveCharacterTextSplitter,
 )
 
+from ingestion.bundle import Bundle, bundle_path, load_bundle
 from ingestion.quality import IngestMetadata
 from ingestion.table_route_exec import execute_markdown_file
-from ingestion.table_routing import TableRoute
+
 
 def split_parents(doc: Document) -> list[Document]:
     header_to_split_on = [
@@ -70,24 +71,79 @@ def build_parent_child(docs: list[Document]) -> tuple[list[Document], list[Docum
             children.extend(split_children(parent))
     return parents, children
 
-def documents_from_routed(
-    routed_text: str,
-    ingest_meta: IngestMetadata,
-    *,
-    sql_table: str | None = None,
+def documents_from_blocks(
+    bundle: Bundle | dict,
+    default_meta: IngestMetadata | None = None,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
+    """Bundle → parents/children theo từng block; sql_table chỉ trên sql_catalog.
 
-    meta = ingest_meta.model_dump(mode="json")
-    if sql_table:
-        meta["sql_table"] = sql_table
-    doc = Document(
-        page_content=routed_text,
-        metadata=meta
+    Metadata mỗi Document = page_meta (tier/species/page thật từ bundle.pages)
+    + block info (block_type, sql_table, pages). Child thừa hưởng parent.metadata.
+    """
+    if isinstance(bundle, dict):
+        bundle = Bundle.model_validate(bundle)
+
+    doc_id = bundle.doc_id
+    pages_meta = {p.page: p.metadata for p in bundle.pages}
+    base_meta = (
+        default_meta.model_dump(mode="json") if default_meta is not None else {}
     )
-    
-    parents, children = build_parent_child([doc])
-    parent_store = dict((p.metadata["parent_id"], p) for p in parents)
+
+    parents: list[Document] = []
+    children: list[Document] = []
+
+    # enumerate TRƯỚC, skip review SAU — giữ bi ổn định cho parent_id
+    for bi, block in enumerate(bundle.blocks or []):
+        if block.type == "review":
+            continue
+
+        page_meta = (
+            pages_meta.get(block.pages[0]) if block.pages else None
+        ) or {}
+        metadata = {**base_meta, **page_meta}
+        metadata["source"] = page_meta.get("source") or doc_id
+        metadata["block_type"] = block.type
+        if block.pages:
+            metadata["pages"] = block.pages
+            metadata["page"] = block.pages[0]
+        if block.sql_table:
+            metadata["sql_table"] = block.sql_table
+        if block.reason:
+            metadata["route_reason"] = block.reason
+
+        if block.type == "sql_catalog":
+            # 1 block SQL = 1 parent (giữ nguyên meta, không cắt theo heading)
+            metadata["parent_id"] = f"{doc_id}::b{bi}::p0"
+            parent = Document(page_content=block.text, metadata=metadata)
+            parents.append(parent)
+            children.extend(split_children(parent))
+            continue
+
+        # narrative: cắt theo heading trong block
+        seed = Document(page_content=block.text, metadata=metadata)
+        for j, parent in enumerate(split_parents(seed)):
+            parent_meta = {
+                **parent.metadata,
+                "parent_id": f"{doc_id}::b{bi}::p{j}",
+            }
+            parent = Document(
+                page_content=parent.page_content,
+                metadata=parent_meta,
+            )
+            parents.append(parent)
+            children.extend(split_children(parent))
+
+    parent_store = {p.metadata["parent_id"]: p for p in parents}
     return parents, children, parent_store
+
+
+def chunk_bundle(
+    bundle_path_: Path | str,
+    default_meta: IngestMetadata | None = None,
+) -> tuple[list[Document], list[Document], dict[str, Document]]:
+    """Entry chính của stage chunk: đọc bundle JSON → parent/child Documents."""
+    return documents_from_blocks(load_bundle(Path(bundle_path_)), default_meta)
+
 
 def chunk_after_execute(
     md_path: Path,
@@ -95,41 +151,36 @@ def chunk_after_execute(
     *,
     write: bool = False,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
-    """Execute table route rồi parent-child chunk; meta từ IngestMetadata (+ sql nếu có)."""
-    result = execute_markdown_file(md_path, write=write)
+    """Compat: execute route (ghi bundle) rồi chunk từ bundle vừa tạo."""
+    execute_markdown_file(md_path, write=write)
+    return documents_from_blocks(load_bundle(bundle_path(md_path.stem)), ingest_meta)
 
-    sql_hits = [
-        t.decision.sql_table
-        for t in result.tables
-        if t.decision.route == TableRoute.SQL and t.decision.sql_table
-    ]
-    # Demo đơn giản: đúng 1 bảng SQL → gắn sql_table; 0 hoặc >1 → bỏ qua
-    sql_table = sql_hits[0] if len(sql_hits) == 1 else None
-
-    return documents_from_routed(
-        result.routed_text,
-        ingest_meta,
-        sql_table=sql_table,
-    )
 
 if __name__ == "__main__":
-    from pathlib import Path
-    md_path = Path("data/processed/quy_trinh_kham_benh.md")
-    text = md_path.read_text(encoding="utf-8")
-    doc = Document(
-        page_content=text,
-        metadata={"source": md_path.name, "visibility": "public"},
+    from ingestion.bundle import bundle_path
+
+    md_path = Path("data/processed/services_hai_bang_khac_nghia.md")
+    parents, children, store = chunk_bundle(bundle_path(md_path.stem))
+
+    sql_parents = [p for p in parents if p.metadata.get("sql_table")]
+    narr_parents = [p for p in parents if not p.metadata.get("sql_table")]
+    print(
+        f"parents={len(parents)} children={len(children)} "
+        f"sql_parents={len(sql_parents)} narrative_parents={len(narr_parents)}"
     )
-    parents, children = build_parent_child([doc])
-    print(f"parents={len(parents)} children={len(children)}")
-    for parent in parents:
-        pid = parent.metadata["parent_id"]
-        kids = [c for c in children if c.metadata["parent_id"] == pid]
-        print(f"\n===== PARENT {pid} =====")
-        print(parent.page_content)
-        print(f"--- {len(kids)} children ---")
-        for i, child in enumerate(kids):
-            print(f"\n--- child[{i}] {child.metadata.get('child_id')} ---")
-            print(child.page_content)
+    if sql_parents:
+        print("sample sql meta:", {
+            k: sql_parents[0].metadata.get(k)
+            for k in ("block_type", "sql_table", "parent_id", "source")
+        })
+    if narr_parents:
+        print("sample narrative meta:", {
+            k: narr_parents[0].metadata.get(k)
+            for k in ("block_type", "sql_table", "parent_id", "source")
+        })
+    if children:
+        c0 = children[0]
+        p = store[c0.metadata["parent_id"]]
+        print("lookup ok?", c0.page_content[:40] in p.page_content)
 
 
