@@ -1,7 +1,7 @@
 """Document bundle: artifact trung gian giữa parse → route → chunk.
 
 Một file per source: data/processed/bundles/<doc_id>.bundle.json
-- Parse stage ghi: doc_id, md_sha256, pages[]
+- Parse stage ghi: doc_id, md_sha256, source_sha256, pages[]
 - Route stage append: blocks[] (kèm pages[] tính sẵn — chunk không phải map lại)
 - Chunk stage chỉ đọc.
 
@@ -61,6 +61,7 @@ class Bundle(BaseModel):
     version: int = 1
     doc_id: str
     source_file: str = ""
+    source_sha256: str = ""
     md_sha256: str = ""
     created_by: dict[str, str | None] = Field(
         default_factory=lambda: {"parse": None, "route": None}
@@ -76,11 +77,17 @@ def new_bundle(
     pages: list[PageModel],
     *,
     source_file: str = "",
+    source_path: Path | None = None,
 ) -> Bundle:
-    """Bundle sau parse stage: pages có, blocks=null."""
+    """Bundle sau parse stage: pages có, blocks=null.
+
+    source_path: đường dẫn file nguồn thật (PDF) để hash bytes.
+    source_file chỉ là tên hiển thị — không đủ để hash.
+    """
     return Bundle(
         doc_id=doc_id,
         source_file=source_file,
+        source_sha256=source_sha256(source_path) if source_path else "",
         md_sha256=md_sha256(md_text),
         created_by={"parse": now_iso(), "route": None},
         pages=pages,
@@ -96,6 +103,10 @@ def md_sha256(md_text: str) -> str:
     """Hash của markdown đã join — phát hiện md đổi → bundle stale."""
     return hashlib.sha256(md_text.encode("utf-8")).hexdigest()
 
+
+def source_sha256(pdf_path: Path) -> str:
+    """Hash bytes file nguồn (PDF) — detect input đổi trước khi parse."""
+    return hashlib.sha256(pdf_path.read_bytes()).hexdigest()
 
 def bundle_path(doc_id: str, bundle_dir: Path = BUNDLE_DIR) -> Path:
     return bundle_dir / f"{doc_id}.bundle.json"
@@ -121,6 +132,16 @@ def load_bundle(path: Path) -> Bundle:
 def iter_bundles(bundle_dir: Path = BUNDLE_DIR) -> list[Path]:
     return sorted(bundle_dir.glob("*.bundle.json"))
 
+def source_status(file_path: Path) -> Literal["new", "changed", "same"]:
+    """file_path → doc_id=stem → check bundle tồn tại + source_sha256."""
+    doc_id = file_path.stem
+    bunlde_path = bundle_path(doc_id)
+    if not bunlde_path.exists():
+        return "new"
+    bundle = load_bundle(bunlde_path)
+    if not bundle.source_sha256 or bundle.source_sha256 != source_sha256(file_path):
+        return "changed"
+    return "same"
 
 def collect_review_items(bundle_dir: Path = BUNDLE_DIR) -> list[dict[str, Any]]:
     """Quét mọi bundle → danh sách block type=review (thay review_queue.json).

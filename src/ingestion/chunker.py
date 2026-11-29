@@ -101,6 +101,7 @@ def documents_from_blocks(
             pages_meta.get(block.page) if block.page is not None else None
         ) or {}
         metadata = {**base_meta, **page_meta}
+        metadata["doc_id"] = doc_id  
         metadata["source"] = page_meta.get("source") or doc_id
         metadata["block_type"] = block.type
         if block.page is not None:

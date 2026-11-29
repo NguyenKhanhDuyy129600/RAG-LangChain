@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from datetime import date
 from collections import Counter
-from typing import Any
+from typing import Any, Literal
    
 import pymupdf
 import pymupdf4llm
@@ -28,7 +28,7 @@ from ingestion.common import (
     gate_markdown,
     has_tables,
 )
-from ingestion.bundle import PageModel, bundle_path, new_bundle, save_bundle
+from ingestion.bundle import PageModel, bundle_path, load_bundle, new_bundle, save_bundle
 from ingestion.config import Settings
 
 
@@ -767,6 +767,7 @@ def build_ledger(
                 for i, p in enumerate(pages)
             ],
             source_file=file_path.name,
+            source_path=file_path,
         )
         save_bundle(bundle)
 
@@ -785,6 +786,7 @@ def build_ledger(
     write_ledger_report(file_path, rows)
 
     return rows
+
 
 
 # =========================================================

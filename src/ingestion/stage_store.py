@@ -61,6 +61,19 @@ def save_parents(
         conn.close()
 
 
+def delete_parents(doc_id: str, db_path: Path = PARENT_DB) -> int:
+    """Xóa toàn bộ parents của doc_id."""
+    conn = _connect(db_path)
+    try:
+        cur = conn.execute(
+            "DELETE FROM parent_docs WHERE doc_id = ?", (doc_id,)
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+    
 def get_parent(parent_id: str, db_path: Path = PARENT_DB) -> Document | None:
     """Lookup parent theo parent_id — dùng lúc retrieval expand context."""
     conn = _connect(db_path)
@@ -113,3 +126,4 @@ def load_children(
         Document(page_content=item["page_content"], metadata=item["metadata"])
         for item in raw
     ]
+
