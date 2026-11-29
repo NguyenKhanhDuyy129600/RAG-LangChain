@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -20,8 +19,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 BUNDLE_DIR = Path("data/processed/bundles")
-
-_PAGE_MARKER = re.compile(r"<!--\s*page-(\d+)\s*-->")
 
 BlockType = Literal["narrative", "sql_catalog", "review"]
 
@@ -45,18 +42,20 @@ class BlockModel(BaseModel):
     text: str
     sql_table: str | None = None
     reason: str | None = None
+    # start/end = offset LOCAL trong pages[page].text (per-page route)
     start: int = 0
     end: int = 0
-    pages: list[int] = Field(default_factory=list)
+    page: int | None = None  # page_num trong bundle.pages; None = fallback whole-md
     source_markdown: str | None = None
 
 
 class Bundle(BaseModel):
     """Toàn bộ trạng thái của một document qua các stage.
 
-    overrides: quyết định tay của người review, key = str(start) của bảng
-    trong md (offset stable miễn md không đổi). Route stage áp trước
-    route_table → deterministic, không bị re-route ghi đè.
+    overrides: quyết định tay của người review.
+    Key per-page route: "{page}:{start}" (start = offset local trong page text).
+    Legacy whole-file route: str(start) = offset trong md đã join.
+    Route stage áp trước route_table → deterministic, không bị re-route ghi đè.
     """
 
     version: int = 1
@@ -119,15 +118,6 @@ def load_bundle(path: Path) -> Bundle:
     return Bundle.model_validate_json(path.read_text(encoding="utf-8"))
 
 
-def page_offsets(md_text: str) -> dict[int, int]:
-    """Map page_num → char offset của marker `<!-- page-N -->` trong md.
-
-    .md assemble: `<!-- page-N -->\\n\\n{text}` join bằng `\\n\\n---\\n\\n`.
-    Dùng marker làm mốc — không phụ thuộc separator.
-    """
-    return {int(m.group(1)): m.start() for m in _PAGE_MARKER.finditer(md_text)}
-
-
 def iter_bundles(bundle_dir: Path = BUNDLE_DIR) -> list[Path]:
     return sorted(bundle_dir.glob("*.bundle.json"))
 
@@ -135,7 +125,7 @@ def iter_bundles(bundle_dir: Path = BUNDLE_DIR) -> list[Path]:
 def collect_review_items(bundle_dir: Path = BUNDLE_DIR) -> list[dict[str, Any]]:
     """Quét mọi bundle → danh sách block type=review (thay review_queue.json).
 
-    Mỗi item: doc_id, block_index, start, end, pages, reason, source_markdown.
+    Mỗi item: doc_id, block_index, start, end, page, reason, source_markdown.
     """
     items: list[dict[str, Any]] = []
     for path in iter_bundles(bundle_dir):
@@ -150,30 +140,9 @@ def collect_review_items(bundle_dir: Path = BUNDLE_DIR) -> list[dict[str, Any]]:
                     "block_index": bi,
                     "start": block.start,
                     "end": block.end,
-                    "pages": block.pages,
+                    "page": block.page,
                     "reason": block.reason,
                     "source_markdown": block.source_markdown,
                 }
             )
     return items
-
-
-def block_pages(
-    start: int,
-    end: int,
-    offsets: dict[int, int],
-    md_len: int,
-) -> list[int]:
-    """Block [start, end) span qua những page nào.
-
-    offsets: kết quả page_offsets(md_text) — page_num → offset marker.
-    Vùng page i = [offset_i, offset_{i+1}); page cuối tới hết file (md_len).
-    Block giao vùng nào → thuộc page đó. Thứ tự trả về = thứ tự xuất hiện.
-    """
-    ordered = sorted(offsets.items(), key=lambda kv: kv[1])  # [(page, offset), ...]
-    pages: list[int] = []
-    for i, (page_num, off) in enumerate(ordered):
-        region_end = ordered[i + 1][1] if i + 1 < len(ordered) else md_len
-        if start < region_end and end > off:
-            pages.append(page_num)
-    return pages

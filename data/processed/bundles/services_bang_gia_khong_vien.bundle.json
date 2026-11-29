@@ -5,7 +5,7 @@
   "md_sha256": "62522fb314773222e684dd2c8a5fed30b8db4bca7d07f34347c2ce50bb757222",
   "created_by": {
     "parse": "2026-11-28T17:37:36.222464+00:00",
-    "route": "2026-11-28T17:43:42.988514+00:00"
+    "route": "2026-11-29T00:39:38.304128+00:00"
   },
   "pages": [
     {
@@ -28,25 +28,24 @@
   "blocks": [
     {
       "type": "narrative",
-      "text": "<!-- page-0 -->\n\n## BẢNG GIÁ DỊCH VỤ\n\n",
+      "text": "## BẢNG GIÁ DỊCH VỤ\n\n",
       "sql_table": null,
       "reason": null,
       "start": 0,
-      "end": 38,
-      "pages": [
-        0
-      ]
+      "end": 21,
+      "source_markdown": null,
+      "page": 0
     },
     {
       "type": "sql_catalog",
       "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT Chụp CT Cone Beam, Tên dịch vụ: DV_CT Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
       "sql_table": "services",
       "reason": "Khớp đủ cột core",
-      "start": 38,
-      "end": 2145,
-      "pages": [
-        0
-      ]
+      "start": 21,
+      "end": 2128,
+      "source_markdown": null,
+      "page": 0
     }
-  ]
+  ],
+  "overrides": {}
 }

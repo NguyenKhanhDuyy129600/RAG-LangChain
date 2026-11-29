@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, cast
 import json
 import sqlite3
 
-from ingestion.quality import IngestMetadata
 import pandas as pd
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
@@ -16,13 +15,12 @@ from pydantic import BaseModel, Field, SecretStr
 
 from ingestion.bundle import (
     BlockModel,
+    BlockType,
     Bundle,
-    block_pages,
     bundle_path,
     load_bundle,
     md_sha256,
     now_iso,
-    page_offsets,
     save_bundle,
 )
 from ingestion.config import Settings
@@ -53,39 +51,24 @@ class TableDescriptionOut(BaseModel):
     description: str = Field(min_length=1, description="Mô tả nghiệp vụ ngắn của bảng")
 
 
-BlockType = Literal["narrative", "sql_catalog", "review"]
-
-
 @dataclass(frozen=True)
-class Block:
-    """Đơn vị nội dung có type; meta SQL nằm trên block, không trên cả file.
-
-    start/end = offset trong md gốc (dùng map sang page ở route stage).
-    """
-
-    type: BlockType
-    text: str
-    sql_table: str | None = None
-    reason: str | None = None
-    start: int = -1
-    end: int = -1
-    source_markdown: str | None = None
-
-
-@dataclass(frozen=True)
-class MarkdownExecuteResult:
+class RouteResult:
     """Kết quả execution: blocks typed + markdown join (để ghi file/đọc mắt)."""
 
     source_file: str
     tables: list[ProcessedTable]
     original_text: str
-    blocks: list[Block]
+    blocks: list[BlockModel]
     routed_text: str
     output_path: Path | None = None
 
 
-def load_table_metadata(db_path: str = DB_PATH) -> dict:
-    """Load metadata từ SQLite."""
+def load_sql_table_descriptions(db_path: str = DB_PATH) -> dict:
+    """Load mô tả nghiệp vụ các bảng SQL từ clinic.db/table_metadata.
+
+    Trả {table_name: {"description": ..., "columns": {...}}} —
+    KHÔNG phải metadata provenance của document (cái đó nằm trong bundle).
+    """
     try:
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
@@ -191,11 +174,11 @@ def save_table_description_if_empty(
 def build_replacement_text(
     decision: RouteDecision,
     df: pd.DataFrame,
-    table_metadata: dict,
+    sql_table_descriptions: dict,
 ) -> str:
     if decision.route == TableRoute.SQL:
         table_name = decision.sql_table
-        meta = table_metadata.get(table_name, {})
+        meta = sql_table_descriptions.get(table_name, {})
 
         cols_dict = meta.get("columns", {})
         if not cols_dict and table_name in SQL_SCHEMA:
@@ -225,7 +208,7 @@ def build_replacement_text(
                 sample_rows=sample_rows,
             )
             saved = save_table_description_if_empty(resolved_name, description)
-            entry = table_metadata.setdefault(resolved_name, {})
+            entry = sql_table_descriptions.setdefault(resolved_name, {})
             entry["description"] = description
             if saved:
                 print(f"Đã lưu LLM description vào table_metadata[{resolved_name}]")
@@ -251,33 +234,36 @@ def build_replacement_text(
     return "\n".join(rows_text)
 
 
-def apply_table_replacements(
-    markdown_text: str,
-    contracts: list[MarkdownTableContract],
-) -> str:
-    """Thay bảng theo contract; replace từ cuối → đầu để giữ offset."""
-    result = markdown_text
-    for contract in sorted(contracts, key=lambda c: c.start, reverse=True):
-        slice_text = result[contract.start : contract.end]
-        if slice_text != contract.table_markdown:
-            raise ValueError(
-                f"Offset lệch khi replace {contract.source_file} "
-                f"[{contract.start}:{contract.end}]: slice không khớp table_markdown"
-            )
-        result = (
-            result[: contract.start] + contract.replacement_text + result[contract.end :]
-        )
-    return result
-
-
 def materialize_blocks(
     original_text: str,
     tables: list[ProcessedTable],
-) -> list[Block]:
-    """B2 — original + ProcessedTable → list[Block] (narrative / sql_catalog / review)."""
+    *,
+    page: int | None = None,
+) -> list[BlockModel]:
+    """B2 — original + ProcessedTable → list[BlockModel] sẵn sàng ghi bundle.
+
+    page: page_num nếu route theo page → block.page = page.
+    start/end = offset LOCAL trong original_text truyền vào.
+    """
     ordered = sorted(tables, key=lambda t: t.contract.start)
-    blocks: list[Block] = []
+    blocks: list[BlockModel] = []
     cursor = 0
+
+    def _block(
+        type_: BlockType,
+        text: str,
+        start: int,
+        end: int,
+        **kw: Any,
+    ) -> BlockModel:
+        return BlockModel(
+            type=type_,
+            text=text,
+            start=start,
+            end=end,
+            page=page,
+            **kw,
+        )
 
     for item in ordered:
         contract = item.contract
@@ -290,44 +276,39 @@ def materialize_blocks(
             gap = original_text[cursor : contract.start]
             if gap:
                 blocks.append(
-                    Block(
-                        type="narrative",
-                        text=gap,
-                        start=cursor,
-                        end=contract.start,
-                    )
+                    _block("narrative", gap, cursor, contract.start)
                 )
 
         if decision.route == TableRoute.SQL:
             blocks.append(
-                Block(
-                    type="sql_catalog",
-                    text=contract.replacement_text,
+                _block(
+                    "sql_catalog",
+                    contract.replacement_text,
+                    contract.start,
+                    contract.end,
                     sql_table=decision.sql_table,
                     reason=decision.reason,
-                    start=contract.start,
-                    end=contract.end,
                 )
             )
         elif decision.route == TableRoute.REVIEW:
             blocks.append(
-                Block(
-                    type="review",
-                    text=contract.replacement_text,
+                _block(
+                    "review",
+                    contract.replacement_text,
+                    contract.start,
+                    contract.end,
                     reason=decision.reason,
-                    start=contract.start,
-                    end=contract.end,
                     source_markdown=contract.table_markdown,
                 )
             )
         else:
             blocks.append(
-                Block(
-                    type="narrative",
-                    text=contract.replacement_text,
+                _block(
+                    "narrative",
+                    contract.replacement_text,
+                    contract.start,
+                    contract.end,
                     reason=decision.reason,
-                    start=contract.start,
-                    end=contract.end,
                 )
             )
         cursor = contract.end
@@ -336,32 +317,35 @@ def materialize_blocks(
         tail = original_text[cursor:]
         if tail:
             blocks.append(
-                Block(
-                    type="narrative",
-                    text=tail,
-                    start=cursor,
-                    end=len(original_text),
-                )
+                _block("narrative", tail, cursor, len(original_text))
             )
 
     return blocks
 
-def process_markdown_file(
-    md_path: Path,
-    schema: dict[str, Any] = SQL_SCHEMA,
-    overrides: dict[str, dict[str, Any]] | None = None,
+def _route_tables_in_text(
+    text: str,
+    source_file: str,
+    schema: dict[str, Any],
+    sql_table_descriptions: dict,
+    overrides: dict[str, dict[str, Any]] | None,
+    *,
+    page: int | None = None,
 ) -> list[ProcessedTable]:
-    table_metadata = load_table_metadata()
-    text = md_path.read_text(encoding="utf-8")
-    tables_data = extract_markdown_tables_with_position(text)
+    """Extract + route + build replacement cho mọi bảng trong 1 đoạn text.
 
-    processed_tables: list[ProcessedTable] = []
+    page: page_num khi route theo page → override key = "{page}:{start_local}".
+    page=None (whole-file legacy) → key = str(start) offset trong text.
+    Contract.start/end giữ LOCAL (theo text truyền vào).
+    """
+    tables_data = extract_markdown_tables_with_position(text)
+    processed: list[ProcessedTable] = []
     for t_data in tables_data:
         df = t_data["df"]
         decision = route_table(df, schema)
 
-        # Override tay của người review (key = str(start) trong md) thắng route_table
-        ov = (overrides or {}).get(str(t_data["start"]))
+        # Override tay của người review thắng route_table
+        key = f"{page}:{t_data['start']}" if page is not None else str(t_data["start"])
+        ov = (overrides or {}).get(key)
         if ov:
             ov_route = ov.get("route")
             decision = RouteDecision(
@@ -370,19 +354,30 @@ def process_markdown_file(
                 reason=ov.get("reason") or decision.reason,
             )
 
-        replacement_text = build_replacement_text(decision, df, table_metadata)
+        replacement_text = build_replacement_text(decision, df, sql_table_descriptions)
 
         contract = MarkdownTableContract(
-            source_file=md_path.name,
+            source_file=source_file,
             start=t_data["start"],
             end=t_data["end"],
             table_markdown=t_data["table_markdown"],
             replacement_text=replacement_text,
         )
+        processed.append(ProcessedTable(contract=contract, decision=decision))
+    return processed
 
-        processed_tables.append(ProcessedTable(contract=contract, decision=decision))
 
-    return processed_tables
+def process_markdown_file(
+    md_path: Path,
+    schema: dict[str, Any] = SQL_SCHEMA,
+    overrides: dict[str, dict[str, Any]] | None = None,
+) -> list[ProcessedTable]:
+    """Legacy: route trên TOÀN file md như 1 đoạn text (base_offset=0)."""
+    sql_table_descriptions = load_sql_table_descriptions()
+    text = md_path.read_text(encoding="utf-8")
+    return _route_tables_in_text(
+        text, md_path.name, schema, sql_table_descriptions, overrides
+    )
 
 
 def update_bundle_blocks(
@@ -419,44 +414,54 @@ def update_bundle_blocks(
     return save_bundle(bundle, path)
 
 
-def execute_markdown_file(
+def route_document(
     md_path: Path,
     schema: dict[str, Any] = SQL_SCHEMA,
     *,
     write: bool = True,
-) -> MarkdownExecuteResult:
-    """Route từng bảng → materialize blocks → ghi blocks vào bundle.
+) -> RouteResult:
+    """Route stage: route từng bảng → materialize blocks → ghi vào bundle.
 
     write=True → ghi routed text ra <stem>.routed.md (KHÔNG đè md gốc).
     Bundle luôn được cập nhật — đó là output chính của stage route.
     """
     original_text = md_path.read_text(encoding="utf-8")
 
-    # Override người review lưu trong bundle — áp trước route_table
-    overrides: dict[str, dict[str, Any]] = {}
+    # Bundle (nếu có) cung cấp pages[] để route THEO TỪNG PAGE —
+    # page của block biết ngay, không cần map offset ngược.
     bpath = bundle_path(md_path.stem)
-    if bpath.exists():
-        overrides = load_bundle(bpath).overrides
+    bundle = load_bundle(bpath) if bpath.exists() else None
+    overrides = bundle.overrides if bundle else {}
+    sql_table_descriptions = load_sql_table_descriptions()
 
-    tables = process_markdown_file(md_path, schema, overrides=overrides)
-    blocks = materialize_blocks(original_text, tables)
-    routed_text = "".join(block.text for block in blocks)
+    block_models: list[BlockModel] = []
+    tables: list[ProcessedTable] = []
 
-    # Tính pages[] cho từng block NGAY ở route stage (option A — chunk chỉ đọc)
-    offsets = page_offsets(original_text)
-    block_models = [
-        BlockModel(
-            type=block.type,
-            text=block.text,
-            sql_table=block.sql_table,
-            reason=block.reason,
-            start=block.start,
-            end=block.end,
-            pages=block_pages(block.start, block.end, offsets, len(original_text)),
-            source_markdown=block.source_markdown,
+    if bundle and bundle.pages:
+        if bundle.md_sha256 and bundle.md_sha256 != md_sha256(original_text):
+            print(
+                f"Cảnh báo: {md_path.name} md_sha256 lệch bundle — "
+                "pages trong bundle có thể không khớp md hiện tại"
+            )
+        for p in bundle.pages:
+            procs = _route_tables_in_text(
+                p.text, md_path.name, schema, sql_table_descriptions, overrides,
+                page=p.page,
+            )
+            tables.extend(procs)
+            block_models.extend(
+                materialize_blocks(p.text, procs, page=p.page)
+            )
+    else:
+        # Fallback: không có bundle → route trên toàn md, blocks không có page
+        procs = _route_tables_in_text(
+            original_text, md_path.name, schema, sql_table_descriptions, overrides
         )
-        for block in blocks
-    ]
+        tables = procs
+        block_models.extend(materialize_blocks(original_text, procs))
+
+    blocks = block_models
+    routed_text = "".join(block.text for block in blocks)
     update_bundle_blocks(md_path, block_models, original_text)
 
     written_path: Path | None = None
@@ -465,7 +470,7 @@ def execute_markdown_file(
         routed_path.write_text(routed_text, encoding="utf-8")
         written_path = routed_path
 
-    return MarkdownExecuteResult(
+    return RouteResult(
         source_file=md_path.name,
         tables=tables,
         original_text=original_text,
@@ -475,23 +480,9 @@ def execute_markdown_file(
     )
 
 
-def execute_markdown_folder(
-    md_dir: Path = DEFAULT_MD_DIR,
-    schema: dict[str, Any] = SQL_SCHEMA,
-    *,
-    pattern: str = "*.md",
-) -> list[MarkdownExecuteResult]:
-    """Chạy execution in-place cho mọi file markdown khớp pattern."""
-    results: list[MarkdownExecuteResult] = []
-    for md_path in sorted(md_dir.glob(pattern)):
-        if not md_path.is_file():
-            continue
-        results.append(execute_markdown_file(md_path, schema, write=True))
-    return results
-
 if __name__ == "__main__":
     demo = DEFAULT_MD_DIR / "services_hai_bang_khac_nghia.md"
-    result = execute_markdown_file(demo, write=False)
+    result = route_document(demo, write=False)
     print(f"=== {result.source_file} blocks={len(result.blocks)} write=False")
     for i, block in enumerate(result.blocks):
         preview = block.text.replace("\n", " ")[:80]

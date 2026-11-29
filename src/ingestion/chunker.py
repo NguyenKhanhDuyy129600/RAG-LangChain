@@ -8,7 +8,7 @@ from langchain_text_splitters import (
 
 from ingestion.bundle import Bundle, bundle_path, load_bundle
 from ingestion.quality import IngestMetadata
-from ingestion.table_route_exec import execute_markdown_file
+from ingestion.table_route_exec import route_document
 
 
 def split_parents(doc: Document) -> list[Document]:
@@ -78,7 +78,7 @@ def documents_from_blocks(
     """Bundle → parents/children theo từng block; sql_table chỉ trên sql_catalog.
 
     Metadata mỗi Document = page_meta (tier/species/page thật từ bundle.pages)
-    + block info (block_type, sql_table, pages). Child thừa hưởng parent.metadata.
+    + block info (block_type, sql_table, page). Child thừa hưởng parent.metadata.
     """
     if isinstance(bundle, dict):
         bundle = Bundle.model_validate(bundle)
@@ -98,14 +98,13 @@ def documents_from_blocks(
             continue
 
         page_meta = (
-            pages_meta.get(block.pages[0]) if block.pages else None
+            pages_meta.get(block.page) if block.page is not None else None
         ) or {}
         metadata = {**base_meta, **page_meta}
         metadata["source"] = page_meta.get("source") or doc_id
         metadata["block_type"] = block.type
-        if block.pages:
-            metadata["pages"] = block.pages
-            metadata["page"] = block.pages[0]
+        if block.page is not None:
+            metadata["page"] = block.page
         if block.sql_table:
             metadata["sql_table"] = block.sql_table
         if block.reason:
@@ -152,7 +151,7 @@ def chunk_after_execute(
     write: bool = False,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
     """Compat: execute route (ghi bundle) rồi chunk từ bundle vừa tạo."""
-    execute_markdown_file(md_path, write=write)
+    route_document(md_path, write=write)
     return documents_from_blocks(load_bundle(bundle_path(md_path.stem)), ingest_meta)
 
 

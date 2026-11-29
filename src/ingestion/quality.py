@@ -8,13 +8,11 @@ class IngestMetadata(BaseModel):
     unit: str
     tier: str
     species: str
-    section: str  # Có 7 trường dữ liệu
+    section: str
     ingest_date: date
     pii_ok: bool
     mapping_key: str | None = None
 
-
-import re
 
 
 def quality_check(text: str, min_chars: int, max_garble_ratio: float) -> bool:

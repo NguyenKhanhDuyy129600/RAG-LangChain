@@ -1,0 +1,179 @@
+[
+  {
+    "page_content": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b0::p0",
+      "child_id": "services_hai_bang_khac_nghia::b0::p0::child0"
+    }
+  },
+  {
+    "page_content": "- Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b0::p0",
+      "child_id": "services_hai_bang_khac_nghia::b0::p0::child1"
+    }
+  },
+  {
+    "page_content": "Ngày: 01/01/2027, Sự kiện: Tết Dương lịch, Trạng thái: Nghỉ toàn bộ\nNgày: 10/03/2027, Sự kiện: Giỗ Tổ Hùng Vương, Trạng thái: Nghỉ toàn bộ",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "narrative",
+      "route_reason": "Không khớp cột core nào",
+      "parent_id": "services_hai_bang_khac_nghia::b2::p0",
+      "child_id": "services_hai_bang_khac_nghia::b2::p0::child0"
+    }
+  },
+  {
+    "page_content": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-1",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 1,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b3::p0",
+      "child_id": "services_hai_bang_khac_nghia::b3::p0::child0"
+    }
+  },
+  {
+    "page_content": "- Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-1",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 1,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b3::p0",
+      "child_id": "services_hai_bang_khac_nghia::b3::p0::child1"
+    }
+  },
+  {
+    "page_content": "Ngày: 01/01/2027, Sự kiện: Tết Dương lịch, Trạng thái: Nghỉ toàn bộ\nNgày: 10/03/2027, Sự kiện: Giỗ Tổ Hùng Vương, Trạng thái: Nghỉ toàn bộ",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-1",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 1,
+      "visibility": "public",
+      "block_type": "narrative",
+      "route_reason": "Không khớp cột core nào",
+      "parent_id": "services_hai_bang_khac_nghia::b5::p0",
+      "child_id": "services_hai_bang_khac_nghia::b5::p0::child0"
+    }
+  },
+  {
+    "page_content": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-2",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 2,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b6::p0",
+      "child_id": "services_hai_bang_khac_nghia::b6::p0::child0"
+    }
+  },
+  {
+    "page_content": "- Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-2",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 2,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_hai_bang_khac_nghia::b6::p0",
+      "child_id": "services_hai_bang_khac_nghia::b6::p0::child1"
+    }
+  },
+  {
+    "page_content": "Ngày: 01/01/2027, Sự kiện: Tết Dương lịch, Trạng thái: Nghỉ toàn bộ\nNgày: 10/03/2027, Sự kiện: Giỗ Tổ Hùng Vương, Trạng thái: Nghỉ toàn bộ",
+    "metadata": {
+      "source": "services_hai_bang_khac_nghia.pdf",
+      "unit": "page-2",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 2,
+      "visibility": "public",
+      "block_type": "narrative",
+      "route_reason": "Không khớp cột core nào",
+      "parent_id": "services_hai_bang_khac_nghia::b8::p0",
+      "child_id": "services_hai_bang_khac_nghia::b8::p0::child0"
+    }
+  }
+]

@@ -2,12 +2,12 @@
 
 | Unit | Species | Tier | Status | Reason | Cost |
 |---|---|---|---|---|---|
-| page-0 | digital | T2 | SKIP | PII_REVIEW_REQUIRED | FREE/sec |
+| page-0 | digital | T2 | PASS | - | FREE/sec |
 
 ## Summary
 
 - Total units: 1
-- PASS: 0
-- SKIP: 1
+- PASS: 1
+- SKIP: 0
 - ERROR: 0
 - UNSUPPORTED: 0

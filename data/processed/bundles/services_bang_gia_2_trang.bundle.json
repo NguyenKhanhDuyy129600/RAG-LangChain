@@ -5,7 +5,7 @@
   "md_sha256": "22910dec6ce0ac08259b2b29a6e2936015a06cd9dc48153e218b8a574f9e19fc",
   "created_by": {
     "parse": "2026-11-28T17:36:57.987325+00:00",
-    "route": "2026-11-28T17:43:42.927171+00:00"
+    "route": "2026-11-29T00:45:03.749117+00:00"
   },
   "pages": [
     {
@@ -43,60 +43,45 @@
   ],
   "blocks": [
     {
-      "type": "narrative",
-      "text": "<!-- page-0 -->\n\n",
-      "sql_table": null,
-      "reason": null,
+      "type": "sql_catalog",
+      "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+      "sql_table": "services",
+      "reason": "Khớp đủ cột core",
       "start": 0,
-      "end": 17,
-      "pages": [
-        0
-      ]
-    },
-    {
-      "type": "sql_catalog",
-      "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
-      "sql_table": "services",
-      "reason": "Khớp đủ cột core",
-      "start": 17,
-      "end": 1870,
-      "pages": [
-        0
-      ]
-    },
-    {
-      "type": "narrative",
-      "text": "\n## BẢNG GIÁ DỊCH VỤ\n\n---\n\n<!-- page-1 -->\n\n",
-      "sql_table": null,
-      "reason": null,
-      "start": 1870,
-      "end": 1914,
-      "pages": [
-        0,
-        1
-      ]
-    },
-    {
-      "type": "sql_catalog",
-      "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
-      "sql_table": "services",
-      "reason": "Khớp đủ cột core",
-      "start": 1914,
-      "end": 3767,
-      "pages": [
-        1
-      ]
+      "end": 1853,
+      "source_markdown": null,
+      "page": 0
     },
     {
       "type": "narrative",
       "text": "\n## BẢNG GIÁ DỊCH VỤ",
       "sql_table": null,
       "reason": null,
-      "start": 3767,
-      "end": 3787,
-      "pages": [
-        1
-      ]
+      "start": 1853,
+      "end": 1873,
+      "source_markdown": null,
+      "page": 0
+    },
+    {
+      "type": "sql_catalog",
+      "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+      "sql_table": "services",
+      "reason": "Khớp đủ cột core",
+      "start": 0,
+      "end": 1853,
+      "source_markdown": null,
+      "page": 1
+    },
+    {
+      "type": "narrative",
+      "text": "\n## BẢNG GIÁ DỊCH VỤ",
+      "sql_table": null,
+      "reason": null,
+      "start": 1853,
+      "end": 1873,
+      "source_markdown": null,
+      "page": 1
     }
-  ]
+  ],
+  "overrides": {}
 }

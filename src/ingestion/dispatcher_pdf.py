@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from datetime import date
 from collections import Counter
+from typing import Any
    
 import pymupdf
 import pymupdf4llm
@@ -28,6 +29,7 @@ from ingestion.common import (
     has_tables,
 )
 from ingestion.bundle import PageModel, bundle_path, new_bundle, save_bundle
+from ingestion.config import Settings
 
 
 # =========================================================
@@ -178,6 +180,87 @@ def pymupdf4llm_to_document(
     )
 
 
+def llamaparse_page(
+    path: Path,
+    page_num: int,
+    *,
+    tier: str = "agentic",
+    timeout_s: int = 180,
+) -> NormalizedDocument | None:
+    """T3 — paid fallback: LlamaParse trên đúng 1 trang.
+
+    Extract trang ra PDF tạm (tránh parse cả file = tốn credit),
+    upload → parse_file → poll job → markdown.
+    Trả None nếu thiếu API key / lỗi / timeout — caller fallback skip.
+    """
+    if not Settings.LLAMA_CLOUD_API_KEY:
+        return None
+
+    import tempfile
+    import time
+
+    from llama_cloud.client import LlamaCloud
+
+    # Extract 1 trang ra file PDF tạm
+    tmp_path: Path | None = None
+    try:
+        with pymupdf.open(path) as doc:
+            if page_num >= doc.page_count:
+                return None
+            tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False)
+            tmp_path = Path(tmp.name)
+            tmp.close()
+            # pymupdf stubs thiếu insert_pdf/save -> annotate Any
+            single: Any = pymupdf.open()
+            try:
+                single.insert_pdf(doc, from_page=page_num, to_page=page_num)
+                single.save(tmp_path)
+            finally:
+                single.close()
+
+        client = LlamaCloud(token=Settings.LLAMA_CLOUD_API_KEY)
+        with open(tmp_path, "rb") as fh:
+            uploaded = client.files.upload_file(upload_file=fh)
+
+        job = client.v_2.parse_file(
+            file_id=uploaded.id,
+            tier=tier,  # type: ignore[arg-type]
+            version="latest",
+        )
+
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            # expand='markdown' → result.markdown là MarkdownResult{pages:[{markdown}]}
+            result = client.v_2.get_parse_job(job.id, expand="markdown")
+            status = str(getattr(result.job, "status", "")).upper()
+            if "COMPLETED" in status or "SUCCESS" in status:
+                md_result = getattr(result, "markdown", None)
+                pages = getattr(md_result, "pages", None) or []
+                parts = []
+                for p in pages:
+                    text = getattr(p, "markdown", None)
+                    if text is None and hasattr(p, "dict"):
+                        text = p.dict().get("markdown")
+                    if text:
+                        parts.append(text)
+                markdown = "\n\n".join(parts)
+                if markdown.strip():
+                    return NormalizedDocument(
+                        markdown, str(path), page_num, "llamaparse"
+                    )
+                return None
+            if "ERROR" in status or "FAILED" in status or "CANCELLED" in status:
+                return None
+            time.sleep(3)
+        return None
+    except Exception as e:
+        print(f"T3 LlamaParse lỗi page-{page_num} {path.name}: {e}")
+        return None
+    finally:
+        if tmp_path and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
 def skip_result(
     path: Path,
     page_num: int,
@@ -240,11 +323,34 @@ def accept_parsed_page(
     cost: str,
     analyzer,
     pii_types,
-    store: TokenMappingStore,
+    store: TokenMappingStore | None,
+    *,
+    public: bool = False,
 ) -> DispatcherResult:
     if document.document_type is None:
         document = replace(document, document_type="clinic_booking")
 
+    if public:
+        # Public marketing: bỏ qua PII + quality_check (giữ behavior cũ)
+        meta = IngestMetadata(
+            source=path.name,
+            unit=f"page-{page_num}",
+            tier=tier,
+            species=species,
+            section="body",
+            ingest_date=date.today(),
+            pii_ok=True,
+            mapping_key=None,
+        )
+        return ok_result(
+            path, page_num, species, tier, document, cost, meta,
+        )
+
+    if store is None or analyzer is None or pii_types is None:
+        raise ValueError(
+            "private ingest cần analyzer/pii_types/store — "
+            "truyền public=True nếu là dữ liệu public"
+        )
     pii = process_pii_document(document, analyzer, store, pii_types)
 
     if pii.review_required:
@@ -303,7 +409,9 @@ def dispatch_scan(
     converter: DocumentConverter,
     pii_types,
     analyzer,
-    store: TokenMappingStore,
+    store: TokenMappingStore | None,
+    *,
+    public: bool = False,
 ) -> DispatcherResult:
     scan_content = ocr_scan(path, page_num, converter)
 
@@ -322,6 +430,36 @@ def dispatch_scan(
         analyzer,
         pii_types,
         store,
+        public=public,
+    )
+
+
+def t3_paid_page(
+    path: Path,
+    page_num: int,
+    analyzer,
+    pii_types,
+    store: TokenMappingStore | None,
+    *,
+    public: bool = False,
+) -> DispatcherResult:
+    """T3 — paid fallback (LlamaParse). Output thống nhất qua accept_parsed_page."""
+    document = llamaparse_page(path, page_num)
+    if document and gate_markdown(document.text):
+        return accept_parsed_page(
+            document,
+            path,
+            page_num,
+            "digital",
+            "T3",
+            "PAID/api",
+            analyzer,
+            pii_types,
+            store,
+            public=public,
+        )
+    return skip_result(
+        path, page_num, "digital", "T3", "paid-failed", "PAID/api",
     )
 
 
@@ -331,7 +469,9 @@ def dispatch_digital(
     converter: DocumentConverter,
     pii_types,
     analyzer,
-    store: TokenMappingStore,
+    store: TokenMappingStore | None,
+    *,
+    public: bool = False,
 ) -> DispatcherResult:
     # PDF có bảng -> Docling + table-stitcher (multi-page)
     if has_tables(path, page_num):
@@ -339,8 +479,8 @@ def dispatch_digital(
             path, page_num, converter, stitch=True
         )
         if not gate_markdown(document.text):
-            return skip_result(
-                path, page_num, "digital", "T3", "paid-stub", "PAID-stub",
+            return t3_paid_page(
+                path, page_num, analyzer, pii_types, store, public=public,
             )
         return accept_parsed_page(
             document,
@@ -352,6 +492,7 @@ def dispatch_digital(
             analyzer,
             pii_types,
             store,
+            public=public,
         )
 
     # Không có bảng -> PyMuPDF4LLM
@@ -367,6 +508,7 @@ def dispatch_digital(
             analyzer,
             pii_types,
             store,
+            public=public,
         )
 
     # T1 không đạt -> fallback Docling
@@ -382,10 +524,11 @@ def dispatch_digital(
             analyzer,
             pii_types,
             store,
+            public=public,
         )
 
-    return skip_result(
-        path, page_num, "digital", "T3", "paid-stub", "PAID-stub",
+    return t3_paid_page(
+        path, page_num, analyzer, pii_types, store, public=public,
     )
 
 
@@ -396,7 +539,9 @@ def dispatch_pdf(
     converter: DocumentConverter,
     pii_types,
     analyzer,
-    store: TokenMappingStore,
+    store: TokenMappingStore | None,
+    *,
+    public: bool = False,
 ) -> DispatcherResult:
     if species == "broken":
         return skip_result(
@@ -411,11 +556,13 @@ def dispatch_pdf(
     if species == "scan":
         return dispatch_scan(
             path, page_num, converter, pii_types, analyzer, store,
+            public=public,
         )
 
     if species == "digital":
         return dispatch_digital(
             path, page_num, converter, pii_types, analyzer, store,
+            public=public,
         )
 
     raise ValueError(f"Unsupported species: {species}")
@@ -501,10 +648,12 @@ def make_error_row(
 
 def build_ledger(
     file_path: Path,
-    pii_types,
-    converter,
-    analyzer,
-    store: TokenMappingStore,
+    converter: DocumentConverter,
+    *,
+    pii_types=None,
+    analyzer=None,
+    store: TokenMappingStore | None = None,
+    public: bool = False,
 ) -> list[dict]:
 
     rows = []
@@ -539,6 +688,7 @@ def build_ledger(
                         pii_types=pii_types,
                         converter=converter,
                         store=store,
+                        public=public,
                     )
                     print(
                         file_path.name,
@@ -551,16 +701,19 @@ def build_ledger(
                     # Chỉ gom trang đã PASS — giữ cấu trúc trước index
                     if result.ok and result.document:
                         contents.append(
-                            f"<!-- page-{page_num} -->\n\n"
+                            f"\n\n"
                             f"{result.document.text}"
                         )
+                        page_meta: dict = (
+                            result.metadata.model_dump(mode="json")
+                            if result.metadata
+                            else {"source": result.source}
+                        )
+                        page_meta["page"] = page_num
+                        page_meta["visibility"] = "public" if public else "private"
                         pages.append({
                             "text": result.document.text,
-                            "metadata": {
-                                "source": result.source,
-                                "page": page_num,
-                                "mapping_key": result.mapping_key,
-                            },
+                            "metadata": page_meta,
                         })
 
                     rows.append({
@@ -680,10 +833,10 @@ def run_batch(
         else:
             rows = build_ledger(
                 file_path,
-                pii_types,
                 converter,
-                analyzer,
-                store,
+                pii_types=pii_types,
+                analyzer=analyzer,
+                store=store,
             )
 
         counts = Counter(

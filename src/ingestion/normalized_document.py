@@ -7,7 +7,7 @@ class NormalizedDocument:
     text: str
     source: str
     page: int
-    parser: Literal["pymupdf4llm", "docling", "ocr"]
+    parser: Literal["pymupdf4llm", "docling", "ocr", "llamaparse"]
     document_type: str | None = None
 
 

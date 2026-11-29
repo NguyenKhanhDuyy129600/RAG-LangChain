@@ -4,8 +4,8 @@
   "source_file": "services_bang_gia_co_vien.pdf",
   "md_sha256": "b541ed8cdec1b970dc457415c2868f9717b63db1cd54ea3b98bcf9328f99878b",
   "created_by": {
-    "parse": "2026-11-28T17:37:17.477875+00:00",
-    "route": "2026-11-28T17:43:42.963568+00:00"
+    "parse": "2026-11-29T00:52:34.391107+00:00",
+    "route": null
   },
   "pages": [
     {
@@ -14,7 +14,7 @@
       "metadata": {
         "source": "services_bang_gia_co_vien.pdf",
         "unit": "page-0",
-        "tier": "T2-docling-table",
+        "tier": "T2",
         "species": "digital",
         "section": "body",
         "ingest_date": "2026-11-29",
@@ -25,28 +25,6 @@
       }
     }
   ],
-  "blocks": [
-    {
-      "type": "narrative",
-      "text": "<!-- page-0 -->\n\n",
-      "sql_table": null,
-      "reason": null,
-      "start": 0,
-      "end": 17,
-      "pages": [
-        0
-      ]
-    },
-    {
-      "type": "sql_catalog",
-      "text": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT, Tên dịch vụ: Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn\n - Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
-      "sql_table": "services",
-      "reason": "Khớp đủ cột core",
-      "start": 17,
-      "end": 1869,
-      "pages": [
-        0
-      ]
-    }
-  ]
+  "blocks": null,
+  "overrides": {}
 }

@@ -1,0 +1,61 @@
+[
+  {
+    "page_content": "## BẢNG GIÁ DỊCH VỤ",
+    "metadata": {
+      "source": "services_bang_gia_khong_vien.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "narrative",
+      "H2": "BẢNG GIÁ DỊCH VỤ",
+      "parent_id": "services_bang_gia_khong_vien::b0::p0",
+      "child_id": "services_bang_gia_khong_vien::b0::p0::child0"
+    }
+  },
+  {
+    "page_content": "[BẢNG DỮ LIỆU SQL: services]\nMô tả: Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.\nCác cột: service_id, service_name, unit, price_vnd, description\nDữ liệu mẫu:\n - Mã: DV_CT Chụp CT Cone Beam, Tên dịch vụ: DV_CT Chụp CT Cone Beam, Đơn vị: Lần, Giá (đ): 800.000, Ghi chú: 3D phục vụ implant / răng khôn",
+    "metadata": {
+      "source": "services_bang_gia_khong_vien.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_bang_gia_khong_vien::b1::p0",
+      "child_id": "services_bang_gia_khong_vien::b1::p0::child0"
+    }
+  },
+  {
+    "page_content": "- Mã: DV_XRAY, Tên dịch vụ: Chụp X-quang răng, Đơn vị: Phim, Giá (đ): 150.000, Ghi chú: Phim quanh chóp kỹ thuật số\n(Hệ thống sẽ truy vấn SQL để lấy dữ liệu chính xác)",
+    "metadata": {
+      "source": "services_bang_gia_khong_vien.pdf",
+      "unit": "page-0",
+      "tier": "T2-docling-table",
+      "species": "digital",
+      "section": "body",
+      "ingest_date": "2026-11-29",
+      "pii_ok": true,
+      "mapping_key": null,
+      "page": 0,
+      "visibility": "public",
+      "block_type": "sql_catalog",
+      "sql_table": "services",
+      "route_reason": "Khớp đủ cột core",
+      "parent_id": "services_bang_gia_khong_vien::b1::p0",
+      "child_id": "services_bang_gia_khong_vien::b1::p0::child1"
+    }
+  }
+]
