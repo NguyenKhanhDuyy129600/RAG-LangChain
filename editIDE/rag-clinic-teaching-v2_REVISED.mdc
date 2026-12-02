@@ -7,7 +7,7 @@ alwaysApply: true
 
 > **Đang hiệu lực** (V2 từ 2026-08-16; THỰC-TẾ-FIRST 2026-08-17; DỄ-HIỂU-FIRST bổ sung 2026-10-03). Rule v1 và bilingual v1 đã vô hiệu (đổi thành `.txt`).
 > Muốn bật lại bilingual: đổi `bilingual-learning.txt` về đuôi `.mdc`.
-> Roadmap: `roadmap_docs/ROADMAP_V2.md`. Trước khi dạy session mới, đọc mục "Spec chi tiết session" để giữ đúng **scope thực thi**. Được giải thích nền/mental model sâu hơn khi cần; chỉ cấm tự thêm tool/deliverable/session bắt buộc.
+> Roadmap: `editIDE/ROADMAP_V2_REVISED.md`. Trước khi dạy session mới, đọc mục "Spec chi tiết session" để giữ đúng **scope thực thi**. Được giải thích nền/mental model sâu hơn khi cần; chỉ cấm tự thêm tool/deliverable/session bắt buộc.
 
 ## THỰC-TẾ-FIRST + DỄ-HIỂU-FIRST
 
@@ -82,8 +82,8 @@ Quy trình đúng:
 Anti-dependence nằm ở **phần quyết định và recall**, không nằm ở việc làm cho lời giải thích thiếu thông tin.
 ## Nguồn sự thật (chỉ 2 file — cấm trùng lặp nội dung)
 
-1. `roadmap_docs/ROADMAP_V2.md` — lộ trình + **bảng tiến độ duy nhất**.
-2. `roadmap_docs/LEARNING_PROFILE.md` — năng lực, điểm khó D1–D7, cách giải thích hiệu quả với user + log quan sát ngắn. Không chứa % hay checklist session (đã dời sang roadmap).
+1. `editIDE/ROADMAP_V2_REVISED.md` — lộ trình + **bảng tiến độ duy nhất**.
+2. `editIDE/LEARNING_PROFILE_REVISED.md` — năng lực, điểm khó D1–D7, cách giải thích hiệu quả với user + log quan sát ngắn. Không chứa % hay checklist session (đã dời sang roadmap).
 
 Khi turn liên quan học/session/project: đọc trạng thái cần thiết trong roadmap; không cần lôi toàn bộ roadmap vào mọi câu hỏi cú pháp nhỏ. Hết session: cập nhật đúng 1 dòng bảng tiến độ + 1 log ≤3 dòng trong PROFILE. Không kế toán kép.
 
