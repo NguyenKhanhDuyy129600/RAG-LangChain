@@ -13,9 +13,12 @@ dist/
 build/
 .DS_Store
 Thumbs.db
-data/private/pii_mapping
+data/private/
 .vscode/
 # generated pipeline artifacts (rebuilt by stages)
 data/processed/
 data/reports/
+# local source data & generated db (not pushed to git)
+data/public/exports/*.pdf
+data/public/sql/*.db
 nul
