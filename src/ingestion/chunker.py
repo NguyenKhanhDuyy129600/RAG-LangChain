@@ -114,13 +114,13 @@ def documents_from_blocks(
         if block.type == "sql_catalog":
             # 1 block SQL = 1 parent (giữ nguyên meta, không cắt theo heading)
             metadata["parent_id"] = f"{doc_id}::b{bi}::p0"
-            parent = Document(page_content=block.text, metadata=metadata)
+            parent = Document(page_content=block.text_replaced, metadata=metadata)
             parents.append(parent)
             children.extend(split_children(parent))
             continue
 
         # narrative: cắt theo heading trong block
-        seed = Document(page_content=block.text, metadata=metadata)
+        seed = Document(page_content=block.text_replaced, metadata=metadata)
         for j, parent in enumerate(split_parents(seed)):
             parent_meta = {
                 **parent.metadata,

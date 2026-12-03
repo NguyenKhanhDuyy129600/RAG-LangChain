@@ -39,7 +39,7 @@ class BlockModel(BaseModel):
     """
 
     type: BlockType
-    text: str
+    text_replaced: str
     sql_table: str | None = None
     reason: str | None = None
     # start/end = offset LOCAL trong pages[page].text (per-page route)
@@ -107,6 +107,7 @@ def md_sha256(md_text: str) -> str:
 def source_sha256(pdf_path: Path) -> str:
     """Hash bytes file nguồn (PDF) — detect input đổi trước khi parse."""
     return hashlib.sha256(pdf_path.read_bytes()).hexdigest()
+
 
 def bundle_path(doc_id: str, bundle_dir: Path = BUNDLE_DIR) -> Path:
     return bundle_dir / f"{doc_id}.bundle.json"

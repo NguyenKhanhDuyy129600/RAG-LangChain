@@ -36,8 +36,13 @@ from ingestion.config import Settings
 # CONFIG
 # =========================================================
 
-INPUT_DIR = Path("data/raw-intergration")
 REPORT_DIR = Path("data/reports")
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SOURCES = {
+    "public": _PROJECT_ROOT / "data/public/exports",
+    "private": _PROJECT_ROOT / "data/private/exports",
+}
 
 PII_TYPES = {
     "PHONE_NUMBER",
@@ -326,12 +331,14 @@ def accept_parsed_page(
     store: TokenMappingStore | None,
     *,
     public: bool = False,
+    internal: bool = False,
 ) -> DispatcherResult:
     if document.document_type is None:
         document = replace(document, document_type="clinic_booking")
 
-    if public:
-        # Public marketing: bỏ qua PII + quality_check (giữ behavior cũ)
+    if public or internal:
+        # Public marketing + tài liệu nội bộ (không PII):
+        # bỏ qua PII + quality_check (giữ behavior cũ)
         meta = IngestMetadata(
             source=path.name,
             unit=f"page-{page_num}",
@@ -412,6 +419,7 @@ def dispatch_scan(
     store: TokenMappingStore | None,
     *,
     public: bool = False,
+    internal: bool = False,
 ) -> DispatcherResult:
     scan_content = ocr_scan(path, page_num, converter)
 
@@ -431,6 +439,7 @@ def dispatch_scan(
         pii_types,
         store,
         public=public,
+        internal=internal,
     )
 
 
@@ -442,6 +451,7 @@ def t3_paid_page(
     store: TokenMappingStore | None,
     *,
     public: bool = False,
+    internal: bool = False,
 ) -> DispatcherResult:
     """T3 — paid fallback (LlamaParse). Output thống nhất qua accept_parsed_page."""
     document = llamaparse_page(path, page_num)
@@ -457,6 +467,7 @@ def t3_paid_page(
             pii_types,
             store,
             public=public,
+            internal=internal,
         )
     return skip_result(
         path, page_num, "digital", "T3", "paid-failed", "PAID/api",
@@ -472,6 +483,7 @@ def dispatch_digital(
     store: TokenMappingStore | None,
     *,
     public: bool = False,
+    internal: bool = False,
 ) -> DispatcherResult:
     # PDF có bảng -> Docling + table-stitcher (multi-page)
     if has_tables(path, page_num):
@@ -480,7 +492,8 @@ def dispatch_digital(
         )
         if not gate_markdown(document.text):
             return t3_paid_page(
-                path, page_num, analyzer, pii_types, store, public=public,
+                path, page_num, analyzer, pii_types, store,
+                public=public, internal=internal,
             )
         return accept_parsed_page(
             document,
@@ -493,6 +506,7 @@ def dispatch_digital(
             pii_types,
             store,
             public=public,
+            internal=internal,
         )
 
     # Không có bảng -> PyMuPDF4LLM
@@ -509,6 +523,7 @@ def dispatch_digital(
             pii_types,
             store,
             public=public,
+            internal=internal,
         )
 
     # T1 không đạt -> fallback Docling
@@ -525,10 +540,12 @@ def dispatch_digital(
             pii_types,
             store,
             public=public,
+            internal=internal,
         )
 
     return t3_paid_page(
-        path, page_num, analyzer, pii_types, store, public=public,
+        path, page_num, analyzer, pii_types, store,
+        public=public, internal=internal,
     )
 
 
@@ -542,6 +559,7 @@ def dispatch_pdf(
     store: TokenMappingStore | None,
     *,
     public: bool = False,
+    internal: bool = False,
 ) -> DispatcherResult:
     if species == "broken":
         return skip_result(
@@ -556,13 +574,13 @@ def dispatch_pdf(
     if species == "scan":
         return dispatch_scan(
             path, page_num, converter, pii_types, analyzer, store,
-            public=public,
+            public=public, internal=internal,
         )
 
     if species == "digital":
         return dispatch_digital(
             path, page_num, converter, pii_types, analyzer, store,
-            public=public,
+            public=public, internal=internal,
         )
 
     raise ValueError(f"Unsupported species: {species}")
@@ -654,6 +672,7 @@ def build_ledger(
     analyzer=None,
     store: TokenMappingStore | None = None,
     public: bool = False,
+    internal: bool = False,
 ) -> list[dict]:
 
     rows = []
@@ -689,6 +708,7 @@ def build_ledger(
                         converter=converter,
                         store=store,
                         public=public,
+                        internal=internal,
                     )
                     print(
                         file_path.name,
@@ -799,6 +819,9 @@ def run_batch(
     converter,
     analyzer,
     store: TokenMappingStore,
+    *,
+    public: bool = False,
+    internal: bool = False,
 ) -> None:
 
     if not folder.is_dir():
@@ -839,6 +862,8 @@ def run_batch(
                 pii_types=pii_types,
                 analyzer=analyzer,
                 store=store,
+                public=public,
+                internal=internal,
             )
 
         counts = Counter(
@@ -924,14 +949,27 @@ def run_batch(
 # =========================================================
 
 if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Ingest PDF theo nguồn.")
+    parser.add_argument(
+        "--source",
+        choices=sorted(SOURCES),
+        default="public",
+        help="public → data/public/exports, private → data/private/exports",
+    )
+    args = parser.parse_args()
+
     analyzer = configure_analyzer(AnalyzerEngine())
     converter = DocumentConverter()
     store = TokenMappingStore(Path("data/private/pii_mapping"))
     run_batch(
-        folder=INPUT_DIR,
+        folder=SOURCES[args.source],
         pii_types=PII_TYPES,
         converter=converter,
         analyzer=analyzer,
         store=store,
+        public=(args.source == "public"),
+        internal=(args.source == "private"),
     )
-    print("Starting P2 ingestion batch...")
+    print(f"Starting P2 ingestion batch [{args.source}]...")

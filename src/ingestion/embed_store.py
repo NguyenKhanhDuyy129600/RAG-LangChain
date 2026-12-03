@@ -1,6 +1,11 @@
-"""Embed stage: chunks/*.json → Chroma.
+"""Embed stage: chunks/*.json → Chroma (2 collection vật lý).
 
-Doc-level idempotent: delete(where doc_id) trước, add_documents sau.
+- user_store        ← chunk có metadata.visibility = "public"
+- receptionist_store ← chunk có visibility = "private" (internal + PII)
+
+Doc-level idempotent: delete(where doc_id) ở CẢ 2 collection trước,
+add_documents vào collection đúng visibility. Doc đổi visibility thì
+vector tự "nhảy store" sau lần embed lại.
 child_id deterministic → vector id = metadata.child_id.
 Parents KHÔNG embed — nằm trong parent_docs.db, retrieve expand sau.
 """
@@ -17,17 +22,26 @@ from langchain_ollama import OllamaEmbeddings
 from ingestion.config import Settings
 from ingestion.stage_store import CHUNKS_DIR, load_children
 
+PUBLIC_COLLECTION = "user_store"
+PRIVATE_COLLECTION = "receptionist_store"
+_COLLECTIONS = (PUBLIC_COLLECTION, PRIVATE_COLLECTION)
 
-def get_store() -> Chroma:
-    """Chroma store chung (collection mặc định 'langchain' — retriever đang dùng)."""
-    embedding = OllamaEmbeddings(
-        base_url=Settings.OLLAMA_BASE_URL,
-        model=Settings.EMBEDDINGS_MODEL,
-    )
-    return Chroma(
-        embedding_function=embedding,
-        persist_directory=Settings.CHROMA_PERSIST_DIR,
-    )
+_stores: dict[str, Chroma] = {}
+
+
+def get_store(collection_name: str = PUBLIC_COLLECTION) -> Chroma:
+    """Chroma store theo collection name (cache trong process)."""
+    if collection_name not in _stores:
+        embedding = OllamaEmbeddings(
+            base_url=Settings.OLLAMA_BASE_URL,
+            model=Settings.EMBEDDINGS_MODEL,
+        )
+        _stores[collection_name] = Chroma(
+            collection_name=collection_name,
+            embedding_function=embedding,
+            persist_directory=Settings.CHROMA_PERSIST_DIR,
+        )
+    return _stores[collection_name]
 
 
 def _with_ids(children: list[Document]) -> list[Document]:
@@ -37,20 +51,29 @@ def _with_ids(children: list[Document]) -> list[Document]:
     return children
 
 
-def embed_doc(store: Chroma, doc_id: str) -> int:
-    """Re-embed 1 doc: xóa mọi vector của doc_id trong Chroma rồi upsert mới.
+def _target_collection(children: list[Document]) -> str:
+    """visibility của doc → tên collection. Mặc định private nếu thiếu."""
+    for c in children:
+        vis = c.metadata.get("visibility")
+        if vis:
+            return PUBLIC_COLLECTION if vis == "public" else PRIVATE_COLLECTION
+    return PRIVATE_COLLECTION
 
-    Trả số children đã embed. Doc không có chunks → chỉ delete, return 0.
-    """
+
+def embed_doc(doc_id: str) -> int:
+    """Re-embed 1 doc vào collection theo visibility. Trả số children."""
     children = load_children(doc_id, CHUNKS_DIR)
-    store.delete(where={"doc_id": doc_id})
+    # Xóa doc_id ở cả 2 collection — tránh stale khi doc đổi visibility
+    for name in _COLLECTIONS:
+        get_store(name).delete(where={"doc_id": doc_id})
     if children:
-        store.add_documents(_with_ids(children))
+        get_store(_target_collection(children)).add_documents(
+            _with_ids(children)
+        )
     return len(children)
 
 
 def embed_all(
-    store: Chroma,
     chunks_dir: Path = CHUNKS_DIR,
     *,
     only_doc_ids: set[str] | None = None,
@@ -61,14 +84,15 @@ def embed_all(
         doc_id = cpath.name[: -len(".chunks.json")]
         if only_doc_ids is not None and doc_id not in only_doc_ids:
             continue
-        results[doc_id] = embed_doc(store, doc_id)
+        results[doc_id] = embed_doc(doc_id)
         print(f"{doc_id}: embedded {results[doc_id]} children")
     return results
 
 
-def delete_doc_vectors(store: Chroma, doc_id: str) -> None:
-    """Xóa mọi vector của doc khỏi Chroma (không đụng artifacts local)."""
-    store.delete(where={"doc_id": doc_id})
+def delete_doc_vectors(doc_id: str) -> None:
+    """Xóa mọi vector của doc ở cả 2 collection (không đụng artifacts local)."""
+    for name in _COLLECTIONS:
+        get_store(name).delete(where={"doc_id": doc_id})
 
 
 def reset_collection(persist_dir: str | Path = Settings.CHROMA_PERSIST_DIR) -> None:
@@ -80,5 +104,4 @@ def reset_collection(persist_dir: str | Path = Settings.CHROMA_PERSIST_DIR) -> N
 
 
 if __name__ == "__main__":
-    store = get_store()
-    embed_all(store)
+    embed_all()

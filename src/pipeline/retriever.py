@@ -15,12 +15,13 @@ llm = ChatOpenAI(
         streaming=True,
     )
 
-def load_store() -> Chroma:
+def load_store(collection_name: str = "user_store") -> Chroma:
     embedding = OllamaEmbeddings(
         base_url=Settings.OLLAMA_BASE_URL,
         model=Settings.EMBEDDINGS_MODEL,
     )
     return Chroma(
+        collection_name=collection_name,
         embedding_function=embedding,
         persist_directory=Settings.CHROMA_PERSIST_DIR,
     )

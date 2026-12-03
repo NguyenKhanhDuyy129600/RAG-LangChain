@@ -19,7 +19,7 @@ from docling.document_converter import DocumentConverter
 from ingestion.dispatcher_pdf import build_ledger
 from ingestion.bundle import bundle_path, source_status
 from ingestion.common import cal_md
-from ingestion.embed_store import embed_doc, get_store
+from ingestion.embed_store import embed_doc
 from ingestion.ingest_pipeline import ingest_bundles
 from ingestion.table_route_exec import route_document
 
@@ -48,7 +48,7 @@ def main() -> None:
         # Cascade tiếp cho doc mới/đổi: route → chunk → embed
         route_document(cal_md(pdf), write=False)
         ingest_bundles(only_doc_ids={pdf.stem})
-        embed_doc(get_store(), pdf.stem)
+        embed_doc(pdf.stem)
         print(f"  → routed + chunked + embedded {pdf.stem}")
     print(f"\nXong. Skip {skipped}/{len(pdfs)} file không đổi.")
     print("\nXong. Markdown: data/processed/<stem>.md")

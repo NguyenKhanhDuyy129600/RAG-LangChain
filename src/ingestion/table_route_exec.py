@@ -251,18 +251,18 @@ def materialize_blocks(
 
     def _block(
         type_: BlockType,
-        text: str,
+        text_replaced: str,
         start: int,
         end: int,
         **kw: Any,
     ) -> BlockModel:
         return BlockModel(
             type=type_,
-            text=text,
+            text_replaced=text_replaced,
             start=start,
             end=end,
             page=page,
-            **kw,
+            **kw,        
         )
 
     for item in ordered:
@@ -461,7 +461,7 @@ def route_document(
         block_models.extend(materialize_blocks(original_text, procs))
 
     blocks = block_models
-    routed_text = "".join(block.text for block in blocks)
+    routed_text = "".join(block.text_replaced for block in blocks)
     update_bundle_blocks(md_path, block_models, original_text)
 
     written_path: Path | None = None
@@ -485,12 +485,12 @@ if __name__ == "__main__":
     result = route_document(demo, write=False)
     print(f"=== {result.source_file} blocks={len(result.blocks)} write=False")
     for i, block in enumerate(result.blocks):
-        preview = block.text.replace("\n", " ")[:80]
+        preview = block.text_replaced.replace("\n", " ")[:80]
         print(
             f"[{i}] type={block.type}"
             f" sql_table={block.sql_table}"
             f" reason={block.reason}"
             f"\n    text[:80]={preview!r}"
         )
-    joined = "".join(b.text for b in result.blocks)
+    joined = "".join(b.text_replaced for b in result.blocks)
     print("join == routed_text?", joined == result.routed_text)
