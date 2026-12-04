@@ -4,7 +4,7 @@ from pathlib import Path
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 from ingestion.config import Settings
 from pipeline.retriever import get_all_documents, load_store
 
@@ -42,17 +42,25 @@ class QAGeneration(BaseModel):
 
 def datasetCall(context: str) -> QAGeneration:
     """Send one chunk to the LLM and get a QAGeneration back."""
+    model = Settings.MEDIUM_LLM_MODEL
+    api_key = Settings.OPENAI_API_KEY
+    if not model or not api_key:
+        raise ValueError("Thiếu MEDIUM_LLM_MODEL hoặc OPENAI_API_KEY trong .env")
+
     llm = ChatOpenAI(
-        model=Settings.MEDIUM_LLM_MODEL,
-        api_key=Settings.OPENAI_API_KEY,
+        model=model,
+        api_key=SecretStr(api_key),
     )
     structure_output = llm.with_structured_output(QAGeneration)
-    return structure_output.invoke(
+    result = structure_output.invoke(
         [
             SystemMessage(content=SYSTEM_PROMPT),
             HumanMessage(content=f"Chunk:\n{context}"),
         ]
     )
+    if not isinstance(result, QAGeneration):
+        raise TypeError(f"LLM trả về kiểu không mong đợi: {type(result)}")
+    return result
 
 
 def append_pretty_json(file_path: Path, record: dict) -> None:
@@ -99,42 +107,12 @@ def pre_filter(chunks: list[Document]) -> list[str]:
         body_content = [
             all_c for all_c in all_content 
             if all_c.strip() and not all_c.strip().startswith("#")
-        ]
+        ] 
         body = "\n".join(body_content)
         if len(body) < 20: 
             continue
         chunks_filter_header.append(content)
     return chunks_filter_header
-
-def build_golden_dataset() -> None:
-    """Main entry: iterate store chunks, generate QA pairs, dedup, write JSONL."""
-    seen = load_seen_question(path)
-    store = load_store()
-    chunks = get_all_documents(store)
-    chunks_filtered = check_hash_dedup_context(pre_filter(chunks))
-    print(f"chunks={len(chunks)} after_pre_dedup={len(chunks_filtered)}")
-    print(f"seen_questions_from_file={len(seen)}")
-    for chunk in chunks_filtered:
-        result = datasetCall(chunk)
-        if not result.usable :
-            setgoldenSkipData(
-                chunk, result.question, result.ground_truth, reason=result.reason
-            )
-            continue
-        # LLM đã quyết usable; chỉ loại khi question/GT rỗng
-        # (GT ngắn kiểu "10 năm" vẫn hợp lệ — không check độ dài)
-        if not result.question.strip() or not result.ground_truth.strip():
-            setgoldenSkipData(
-                chunk, result.question, result.ground_truth,
-                reason="empty question/ground_truth",
-            )
-            continue
-        kept = check_hash_dedup_question([result], seen)
-        if not kept:
-            print("skip dup question:", result.question[:60])
-            continue
-        setgoldenData(chunk, result.question, result.ground_truth)
-
 
  
 def check_hash_dedup_context(chunks: list[str]) -> list[str]:
@@ -186,6 +164,36 @@ def check_hash_dedup_question(
         seen.add(h)
         was_unique.append(output)
     return was_unique
+
+
+def build_golden_dataset() -> None:
+    """Main entry: iterate store chunks, generate QA pairs, dedup, write JSONL."""
+    seen = load_seen_question(path)
+    store = load_store()
+    chunks = get_all_documents(store)
+    chunks_filtered = check_hash_dedup_context(pre_filter(chunks))
+    print(f"chunks={len(chunks)} after_pre_dedup={len(chunks_filtered)}")
+    print(f"seen_questions_from_file={len(seen)}")
+    for chunk in chunks_filtered:
+        result = datasetCall(chunk)
+        if not result.usable :
+            setgoldenSkipData(
+                chunk, result.question, result.ground_truth, reason=result.reason
+            )
+            continue
+        # LLM đã quyết usable; chỉ loại khi question/GT rỗng
+        # (GT ngắn kiểu "10 năm" vẫn hợp lệ — không check độ dài)
+        if not result.question.strip() or not result.ground_truth.strip():
+            setgoldenSkipData(
+                chunk, result.question, result.ground_truth,
+                reason="empty question/ground_truth",
+            )
+            continue
+        kept = check_hash_dedup_question([result], seen)
+        if not kept:
+            print("skip dup question:", result.question[:60])
+            continue
+        setgoldenData(chunk, result.question, result.ground_truth)
 
 
 if __name__ == "__main__":

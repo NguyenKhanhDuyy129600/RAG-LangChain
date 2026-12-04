@@ -8,10 +8,12 @@ from openai import AsyncOpenAI
 from ragas.embeddings.openai_provider import OpenAIEmbeddings
 from ragas.llms import llm_factory
 from ragas.metrics.collections import (
-    AnswerRelevancy,
+    ContextRelevance,
     ContextPrecision,
     ContextRecall,
     Faithfulness,
+    AnswerRelevancy,
+    AnswerCorrectness,
 )
 
 from eval.generate_qa import append_pretty_json
@@ -37,7 +39,10 @@ GOLDEN_PATH = Path("src/golden_dataset/clinic_qa.jsonl")
 RESULTS_PATH = Path("src/golden_dataset/clinic_RAG.jsonl")
 
 _client_kwargs = {"api_key": Settings.OPENAI_API_KEY, "timeout": 120.0, "max_retries": 5}
-llm_judge = llm_factory(Settings.LLM_MODEL, client=AsyncOpenAI(**_client_kwargs))
+llm_judge = llm_factory(
+    Settings.LLM_MODEL, 
+    client=AsyncOpenAI(**_client_kwargs))
+
 emb_judge = OpenAIEmbeddings(
     model="text-embedding-3-small", client=AsyncOpenAI(**_client_kwargs)
 )
@@ -91,7 +96,7 @@ def collect_rag_predictions() -> None:
                 "question": question,
                 "contexts": contexts,
                 "answer": answer,
-                "ground_truth": obj.get("ground_truth", "").strip(),
+                "ground_truth": (obj.get("ground_truth") or "").strip(),
             },
         )
         done.add(question)  # chặn trùng ngay trong cùng 1 lần chạy
@@ -101,8 +106,10 @@ def collect_rag_predictions() -> None:
 
 # Mỗi collections metric cần đúng bộ key riêng trong input dict
 _METRIC_KEYS = {
+    "context_relevance": ("user_input", "retrieved_contexts"),
     "faithfulness": ("user_input", "response", "retrieved_contexts"),
     "answer_relevancy": ("user_input", "response"),
+    "answer_correctness": ("user_input", "response", "reference"),
     "context_precision": ("user_input", "reference", "retrieved_contexts"),
     "context_recall": ("user_input", "retrieved_contexts", "reference"),
 }
@@ -110,8 +117,10 @@ _METRIC_KEYS = {
 
 def build_metrics() -> dict:
     metrics = {
+        "context_relevance": ContextRelevance(llm=llm_judge),
         "faithfulness": Faithfulness(llm=llm_judge),
         "answer_relevancy": AnswerRelevancy(llm=llm_judge, embeddings=emb_judge),
+        "answer_correctness": AnswerCorrectness(llm=llm_judge, embeddings=emb_judge),
         "context_precision": ContextPrecision(llm=llm_judge),
         "context_recall": ContextRecall(llm=llm_judge),
     }
