@@ -22,3 +22,7 @@ data/reports/
 data/public/exports/*.pdf
 data/public/sql/*.db
 nul
+# golden dataset data artifacts (generated eval inputs/outputs)
+src/golden_dataset/*.jsonl
+src/golden_dataset/*.csv
+src/golden_dataset/*.bak
