@@ -1,149 +1,203 @@
-from pathlib import Path
+import asyncio
 import json
+import time
+from pathlib import Path
+
 import pandas as pd
+from openai import AsyncOpenAI
+from ragas.embeddings.openai_provider import OpenAIEmbeddings
+from ragas.llms import llm_factory
+from ragas.metrics.collections import (
+    AnswerRelevancy,
+    ContextPrecision,
+    ContextRecall,
+    Faithfulness,
+)
+
 from eval.generate_qa import append_pretty_json
-from pipeline.reranker import reranker
+from ingestion.config import Settings
 from pipeline.generator import ask
+from pipeline.reranker import reranker
 from pipeline.retriever import (
-    bm25_search, 
-    generate_fusion_queries, 
-    get_all_documents, 
-    get_retriever, 
-    load_store, 
-    rrf_fuse, 
-    search
-)
-from datasets import Dataset
-from ragas import evaluate
-
-# 🔴 FIX 1: Import đúng tên của RAGAS metrics (không có dấu _ ở đầu)
-from ragas.metrics import (
-    _answer_relevance,
-    _context_precision,
-    _context_recall,
-    _faithfulness,
+    bm25_search,
+    generate_fusion_queries,
+    get_all_documents,
+    get_retriever,
+    load_store,
+    rrf_fuse,
+    search,
 )
 
-file_path = Path("src/golden_dataset/clinic_qa.jsonl")
-file_path.parent.mkdir(parents=True, exist_ok=True)
-pathRAG = Path("src/golden_dataset/clinic_RAG.jsonl")
-pathRAG.parent.mkdir(parents=True, exist_ok=True)
+# Collections metrics (ragas.metrics.collections) KHÔNG phải subclass của
+# ragas.metrics.base.Metric → ragas.evaluate() từ chối chúng. Cách đúng:
+# gọi trực tiếp metric.abatch_score(inputs), mỗi metric cần đúng bộ key riêng.
+# Lưu ý: client PHẢI là AsyncOpenAI — collections metrics gọi aembed_text().
+
+GOLDEN_PATH = Path("src/golden_dataset/clinic_qa.jsonl")
+RESULTS_PATH = Path("src/golden_dataset/clinic_RAG.jsonl")
+
+_client_kwargs = {"api_key": Settings.OPENAI_API_KEY, "timeout": 120.0, "max_retries": 5}
+llm_judge = llm_factory(Settings.LLM_MODEL, client=AsyncOpenAI(**_client_kwargs))
+emb_judge = OpenAIEmbeddings(
+    model="text-embedding-3-small", client=AsyncOpenAI(**_client_kwargs)
+)
 
 
-def setResponseRag(retrieved_context: list[str], question: str, answer_RAG: str, ground_truth: str) -> None:
-    record = {
-        "question": question,
-        "contexts": retrieved_context,
-        "answer": answer_RAG,
-        "ground_truth": ground_truth
-    }
-    append_pretty_json(pathRAG, record)
+def read_jsonl(path: Path) -> list[dict]:
+    """Đọc file JSONL (mỗi dòng 1 JSON object)."""
+    if not path.exists():
+        return []
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
 
 
-def collect_rag_predictions(file_path: Path) -> None:
-    text = file_path.read_text(encoding="utf-8").strip()
-    decoder = json.JSONDecoder()    
-    idx = 0
+def collect_rag_predictions() -> None:
+    """Chạy RAG pipeline cho các câu trong golden chưa có kết quả, append vào RESULTS_PATH."""
     store = load_store()
     vector_retriever = get_retriever(store)
     all_docs = get_all_documents(store)
+
+    done = {o.get("question", "").strip() for o in read_jsonl(RESULTS_PATH)}
+    print(f"already_done={len(done)}")
+
     count = 0
-    
-    while idx < len(text):
-        if count > 5:  # Đang test 5 câu mẫu
-            break
-        obj, end = decoder.raw_decode(text, idx)
+    for obj in read_jsonl(GOLDEN_PATH):
         question = obj.get("question", "").strip()
-        ground_truth = obj.get("ground_truth", "").strip()
-        idx = end
-        
+        if not question or question in done:
+            continue
+
+        # Cohere trial key: 10 calls/phút — rerank 1 lần/câu → nghỉ ~7s
+        if count > 0:
+            time.sleep(7)
+
+        fusion_qrs = generate_fusion_queries(question) or [question]
         hybrid_result = None
-        fusion_qrs = generate_fusion_queries(question)
         for qr in fusion_qrs:
-            list_bm25 = bm25_search(all_docs, qr)
-            list_vector = search(vector_retriever, qr)
-            hybrid_i = rrf_fuse(list_bm25, list_vector)
-            if hybrid_result is None:
-                hybrid_result = hybrid_i
-            else:
-                hybrid_result = rrf_fuse(hybrid_result, hybrid_i)
-                
-        rerank_result = reranker(hybrid_result, question)
-        result_response = ask(rerank_result, question)
-        retrieved_context = [c.page_content for c in rerank_result]
-        
-        setResponseRag(retrieved_context, question, result_response.answer, ground_truth)
+            hybrid_i = rrf_fuse(
+                bm25_search(all_docs, qr), search(vector_retriever, qr)
+            )
+            hybrid_result = hybrid_i if hybrid_result is None else rrf_fuse(hybrid_result, hybrid_i)
+
+        rerank_result = reranker(hybrid_result or [], question)
+        answer = ask(rerank_result, question).answer
+        contexts = [c.page_content for c in rerank_result]
+
+        append_pretty_json(
+            RESULTS_PATH,
+            {
+                "question": question,
+                "contexts": contexts,
+                "answer": answer,
+                "ground_truth": obj.get("ground_truth", "").strip(),
+            },
+        )
+        done.add(question)  # chặn trùng ngay trong cùng 1 lần chạy
         count += 1
-        
-        while idx < len(text) and text[idx].isspace():
-            idx += 1
+        print(f"done {count}: {question[:60]}")
 
 
-# 🔵 BƯỚC MỚI: Hàm đọc kết quả RAG đã thu thập và chạy RAGAS
-def runEvaluationDataSet(path_rag_file: Path):
-    print("--> Bắt đầu load dữ liệu từ clinic_RAG.jsonl...")Ư
-    
-    questions = []
-    answers = []
-    contexts = []
-    ground_truths = []
-    
-    text = path_rag_file.read_text(encoding="utf-8").strip()
-    decoder = json.JSONDecoder()
-    idx = 0
-    
-    # Parse file JSONL/Pretty-JSON đệm
-    while idx < len(text):
-        obj, end = decoder.raw_decode(text, idx)
-        questions.append(obj.get("question", ""))
-        answers.append(obj.get("answer", ""))
-        contexts.append(obj.get("contexts", []))
-        ground_truths.append(obj.get("ground_truth", ""))
-        idx = end
-        while idx < len(text) and text[idx].isspace():
-            idx += 1
+# Mỗi collections metric cần đúng bộ key riêng trong input dict
+_METRIC_KEYS = {
+    "faithfulness": ("user_input", "response", "retrieved_contexts"),
+    "answer_relevancy": ("user_input", "response"),
+    "context_precision": ("user_input", "reference", "retrieved_contexts"),
+    "context_recall": ("user_input", "retrieved_contexts", "reference"),
+}
 
-    # Dựng dict khớp 4 field yêu cầu của RAGAS
-    data_dict = {
-        "question": questions,
-        "answer": answers,
-        "contexts": contexts,
-        "ground_truth": ground_truths
+
+def build_metrics() -> dict:
+    metrics = {
+        "faithfulness": Faithfulness(llm=llm_judge),
+        "answer_relevancy": AnswerRelevancy(llm=llm_judge, embeddings=emb_judge),
+        "context_precision": ContextPrecision(llm=llm_judge),
+        "context_recall": ContextRecall(llm=llm_judge),
     }
-
-    # 1. Chuyển thành Hugging Face Dataset
-    eval_dataset = Dataset.from_dict(data_dict)
-    
-    print("--> Đang gửi dữ liệu tới RAGAS Evaluator (LLM Judge)...")
-    
-    # 2. Chạy RAGAS Evaluate
-    results = evaluate(
-        dataset=eval_dataset,
-        metrics=[
-            _faithfulness,
-            _answer_relevance,
-            _context_precision,
-            _context_recall,
-        ],
-        show_progress=True
+    # Prompt gốc của AnswerRelevancy không nói gì về ngôn ngữ → judge hay sinh
+    # câu hỏi tiếng Anh, embedding lệch hẳn câu hỏi gốc (tiếng Việt) nên
+    # answer_relevancy bị kéo thấp giả tạo. Ép sinh câu hỏi cùng ngôn ngữ
+    # với answer.
+    metrics["answer_relevancy"].prompt.instruction += (
+        " Write the generated question in the SAME LANGUAGE as the answer."
     )
-    
+    return metrics
+
+
+async def score_all(samples: list[dict]) -> dict[str, list[float]]:
+    scores: dict[str, list[float]] = {}
+    for name, metric in build_metrics().items():
+        keys = _METRIC_KEYS[name]
+        inputs = [{k: s[k] for k in keys} for s in samples]
+        print(f"--> Đang chấm {name} cho {len(samples)} mẫu...")
+        results = await metric.abatch_score(inputs)
+        scores[name] = [
+            float(r.value) if r.value is not None else float("nan") for r in results
+        ]
+    return scores
+
+
+def evaluate_results() -> None:
+    """Chấm điểm các mẫu trong RESULTS_PATH và xuất ragas_evaluation_report.csv."""
+    # Chỉ chấm các câu còn nằm trong golden hiện tại —
+    # tránh hàng cũ của bộ golden trước lẫn vào kết quả
+    golden_questions = {
+        o.get("question", "").strip() for o in read_jsonl(GOLDEN_PATH)
+    }
+    samples, skipped_stale = [], 0
+    for obj in read_jsonl(RESULTS_PATH):
+        if obj.get("question", "").strip() not in golden_questions:
+            skipped_stale += 1
+            continue
+        samples.append(
+            {
+                "user_input": obj.get("question", ""),
+                "response": obj.get("answer", ""),
+                "retrieved_contexts": obj.get("contexts", []),
+                "reference": obj.get("ground_truth", ""),
+            }
+        )
+    if skipped_stale:
+        print(f"--> Bỏ qua {skipped_stale} hàng cũ không còn trong golden hiện tại")
+    if not samples:
+        print("--> Không có mẫu nào để chấm. Dừng.")
+        return
+
+    print(f"--> Đang chấm {len(samples)} mẫu (LLM Judge)...")
+    scores = asyncio.run(score_all(samples))
+
     print("\n=================== RAGAS EVALUATION RESULT ===================")
-    print(results)
+    for name, values in scores.items():
+        valid = [v for v in values if v == v]  # bỏ NaN
+        mean = sum(valid) / len(valid) if valid else float("nan")
+        print(f"{name}: {mean:.4f}  (n={len(valid)})")
     print("===============================================================\n")
 
-    # 3. Xuất kết quả ra file CSV để phân tích từng câu
-    df = results.to_pandas()
-    output_csv = path_rag_file.parent / "ragas_evaluation_report.csv"
+    def preview_contexts(contexts: list[str]) -> str:
+        text = " || ".join(contexts)
+        return text[:150] + ("..." if len(text) > 150 else "")
+
+    rag_records = read_jsonl(RESULTS_PATH)
+    rag_by_question = {o.get("question", ""): o for o in rag_records}
+
+    df = pd.DataFrame(
+        {
+            "question": [s["user_input"] for s in samples],
+            "answer": [rag_by_question[s["user_input"]].get("answer", "") for s in samples],
+            "ground_truth": [rag_by_question[s["user_input"]].get("ground_truth", "") for s in samples],
+            "contexts_preview": [preview_contexts(rag_by_question[s["user_input"]].get("contexts", [])) for s in samples],
+            **scores,
+        }
+    )
+    output_csv = RESULTS_PATH.parent / "ragas_evaluation_report.csv"
     df.to_csv(output_csv, index=False, encoding="utf-8-sig")
     print(f"--> Đã lưu báo cáo đánh giá chi tiết vào: {output_csv}")
 
 
 if __name__ == "__main__":
-    # Bước 1: Thu thập predictions từ RAG Pipeline và lưu vào file đệm
-    # print("=== STEP 1: Running RAG Pipeline Inferences ===")
-    # collect_rag_predictions(file_path)
-    
-    # Bước 2: Đọc file đệm và chạy RAGAS Evaluation
+    print("=== STEP 1: Running RAG Pipeline Inferences ===")
+    collect_rag_predictions()
+
     print("\n=== STEP 2: Running RAGAS Evaluation ===")
-    runEvaluationDataSet(pathRAG)
+    evaluate_results()

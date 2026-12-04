@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
@@ -13,16 +14,26 @@ path.parent.mkdir(parents=True, exist_ok=True)
 pathSkip.parent.mkdir(parents=True, exist_ok=True)
 
 SYSTEM_PROMPT = (
-    "Tạo 1 cặp hỏi–đáp golden dataset (RAG phòng khám da liễu). Chỉ dùng thông tin trong chunk; không bịa. "
-    "usable=true nếu chunk có ≥1 fact cụ thể (số liệu, tên công nghệ/liệu trình, tác dụng, bước, giờ, hotline…). "
-    "Giờ mở cửa / hotline / tổng quan công nghệ đều đủ nếu có fact. "
-    "usable=false chỉ khi header-only, mục lục, boilerplate hoặc không có fact → question=\"\", ground_truth=\"\", reason ngắn. "
-    "Khi true: question tiếng Việt như khách hỏi (1 ý; nêu tên riêng nếu chunk có); "
-    "ground_truth kiểm chứng được từ chunk; reason=\"\". Không viết 'theo chunk/context'."
+   """Tạo 1 cặp hỏi–đáp golden dataset (RAG nha khoa). Chỉ dùng thông tin trong chunk; không bịa.
+usable=true nếu chunk có ≥1 fact cụ thể thuộc nội dung dịch vụ/nghiệp vụ (số liệu, tên công nghệ/liệu trình, tác dụng, bước, giờ, hotline…). Giờ mở cửa / hotline / tổng quan công nghệ đều đủ nếu có fact.
+usable=false khi: header-only, mục lục, boilerplate, không có fact, hoặc fact duy nhất là thông tin về chính tài liệu (mã tài liệu, phiên bản, ngày hiệu lực, người phê duyệt) → question="", ground_truth="", reason ngắn.
+Khi true, question phải thỏa tất cả:
+- Tiếng Việt, như khách hàng CHƯA ĐỌC tài liệu này tự hỏi; 1 ý duy nhất; nêu tên riêng (dịch vụ, công nghệ, bác sĩ, cơ sở) nếu chunk có.
+- Tự đứng được một mình: không viết 'theo chunk/context/tài liệu'.
+- KHÔNG chứa đáp án: không đưa con số, giá, thời gian hay fact đang được hỏi vào trong câu hỏi.
+- Diễn đạt bằng lời khách, không bê nguyên văn cụm từ chuyên môn trong chunk (trừ tên riêng).
+- Không phải câu hỏi có/không; không hỏi chung chung thiếu đối tượng cụ thể.
+Khi true, ground_truth phải thỏa:
+- Là câu trả lời ngắn, đầy đủ đúng các fact cần thiết, kiểm chứng được từ chunk.
+- Mọi số liệu chép NGUYÊN VĂN từ chunk: không làm tròn, không đổi đơn vị, không tự tính toán thêm.
+reason="" 
+"""
 )
 MIN_CHUNK_CHAR = 80
 
 class QAGeneration(BaseModel):
+    """Structured LLM output: whether the chunk is usable, plus the QA pair."""
+
     usable: bool
     question: str
     ground_truth: str
@@ -30,6 +41,7 @@ class QAGeneration(BaseModel):
 
 
 def datasetCall(context: str) -> QAGeneration:
+    """Send one chunk to the LLM and get a QAGeneration back."""
     llm = ChatOpenAI(
         model=Settings.MEDIUM_LLM_MODEL,
         api_key=Settings.OPENAI_API_KEY,
@@ -44,11 +56,13 @@ def datasetCall(context: str) -> QAGeneration:
 
 
 def append_pretty_json(file_path: Path, record: dict) -> None:
+    """Append one JSON record as a single line (JSONL format)."""
     with file_path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def setgoldenData(context: str, question: str, ground_truth: str) -> None:
+    """Append a usable QA pair to the golden dataset file."""
     record = {
         "context": context,
         "question": question,
@@ -58,6 +72,7 @@ def setgoldenData(context: str, question: str, ground_truth: str) -> None:
 
 
 def setgoldenSkipData(context: str, question: str, ground_truth: str, reason: str = "") -> None:
+    """Append a skipped (unusable) chunk record to the skip file."""
     record = {
         "context": context,
         "question": question,
@@ -66,13 +81,19 @@ def setgoldenSkipData(context: str, question: str, ground_truth: str, reason: st
     }
     append_pretty_json(pathSkip, record)
 
-def pre_filter(chunks: list[object]) -> list[str]:
+
+def pre_filter(chunks: list[Document]) -> list[str]:
+    """Drop chunks that are too short, header-only, or SQL catalog dumps."""
     chunks_filter_lenght = []
     chunks_filter_header = []
     for chunk in chunks:
+        # Bỏ chunk SQL catalog — context là serialization nhân tạo,
+        # không phải tài liệu tự nhiên; golden chỉ đo retrieve trên docs thật
+        if chunk.metadata.get("block_type") == "sql_catalog":
+            continue
         context = chunk.page_content
         if len(context.strip()) >= MIN_CHUNK_CHAR:
-           chunks_filter_lenght.append(context)
+            chunks_filter_lenght.append(context)
     for content in chunks_filter_lenght:
         all_content = content.splitlines()
         body_content = [
@@ -86,6 +107,7 @@ def pre_filter(chunks: list[object]) -> list[str]:
     return chunks_filter_header
 
 def build_golden_dataset() -> None:
+    """Main entry: iterate store chunks, generate QA pairs, dedup, write JSONL."""
     seen = load_seen_question(path)
     store = load_store()
     chunks = get_all_documents(store)
@@ -99,11 +121,12 @@ def build_golden_dataset() -> None:
                 chunk, result.question, result.ground_truth, reason=result.reason
             )
             continue
-        # Cùng logic với check_hash_dedup_question, nhưng 1 record + còn giữ context
-        answer = result.ground_truth.strip()
-        if len(answer) < 15:
+        # LLM đã quyết usable; chỉ loại khi question/GT rỗng
+        # (GT ngắn kiểu "10 năm" vẫn hợp lệ — không check độ dài)
+        if not result.question.strip() or not result.ground_truth.strip():
             setgoldenSkipData(
-                chunk, result.question, result.ground_truth, reason="too short"
+                chunk, result.question, result.ground_truth,
+                reason="empty question/ground_truth",
             )
             continue
         kept = check_hash_dedup_question([result], seen)
@@ -115,6 +138,7 @@ def build_golden_dataset() -> None:
 
  
 def check_hash_dedup_context(chunks: list[str]) -> list[str]:
+    """Remove duplicate chunk contents by SHA-256 hash, keep first occurrence."""
     seen: set[str] = set()
     was_unique: list[str] = []
     for chunk in chunks:
@@ -127,6 +151,7 @@ def check_hash_dedup_context(chunks: list[str]) -> list[str]:
 
 
 def load_seen_question(file_path: Path) -> set[str]:
+    """Load SHA-256 hashes of questions already in the golden file (resume-safe)."""
     seen: set[str] = set()
     if not file_path.exists() or file_path.stat().st_size == 0:
         return seen
@@ -148,7 +173,7 @@ def check_hash_dedup_question(
     outputs_of_LLM: list[QAGeneration],
     seen: set[str] | None = None,
 ) -> list[QAGeneration]:
-    """Lọc QA trùng question (exact). Truyền `seen` từ file để nhớ qua các lần chạy."""
+    """Filter out QA pairs whose question was already seen (exact match)."""
     if seen is None:
         seen = load_seen_question(path)
     was_unique: list[QAGeneration] = []
