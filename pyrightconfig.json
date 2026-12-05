@@ -4,8 +4,17 @@
   "pythonVersion": "3.11",
   "pythonPath": "venv/Scripts/python.exe",
   "stubPath": "typings",
-  "extraPaths": ["src", "venv/Lib/site-packages"],
+  "extraPaths": ["src"],
   "useLibraryCodeForTypes": true,
   "typeCheckingMode": "standard",
-  "exclude": ["venv", "**/venv", "rag-clinic"]
+  "exclude": [
+    "venv",
+    "**/venv",
+    ".venv",
+    "**/.venv",
+    "rag-clinic",
+    "**/rag-clinic",
+    "chroma_db",
+    "data"
+  ]
 }

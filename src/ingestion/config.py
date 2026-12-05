@@ -31,6 +31,7 @@ class Settings:
     TEMPERATURE = float(os.getenv("TEMPERATURE"))
     COHERE_API_KEY = os.getenv("COHERE_API_KEY")
     REDIS_URL = os.getenv("REDIS_URL")
+    RECEPTIONIST_TOKEN = os.getenv("RECEPTIONIST_TOKEN")
 
 
 if __name__ == "__main__":

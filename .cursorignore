@@ -2,5 +2,9 @@
 venv/
 __pycache__/
 .git/
+rag-clinic/
+chroma_db/
+data/
+node_modules/
 *.pdf
 *.csv

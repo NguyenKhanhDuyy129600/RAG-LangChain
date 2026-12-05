@@ -26,3 +26,9 @@ nul
 src/golden_dataset/*.jsonl
 src/golden_dataset/*.csv
 src/golden_dataset/*.bak
+
+# personal learning/apply plan (not for repo)
+ke-hoach-chi-tiet.md
+AGENTS.md
+CLAUDE.md
+LEARNING_RULES.md
