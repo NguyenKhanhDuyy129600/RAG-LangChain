@@ -1073,7 +1073,7 @@ def write_manifest(pdf_paths: list[Path]) -> None:
     MANIFEST_PATH.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-# Fixtures theo folder bài học (copy nếu nhiều session dùng chung)
+# Place each fixture under its lesson folder (copy when shared across sessions).
 FILE_LESSONS: dict[str, list[str]] = {
     "clinic_digital_simple.pdf": ["A0"],
     "clinic_form_fillable.pdf": ["A0"],
@@ -1103,7 +1103,7 @@ FILE_LESSONS: dict[str, list[str]] = {
 
 
 def _place(name: str, write_fn) -> Path:
-    """Ghi vào lesson folder đầu; copy sang các folder còn lại."""
+    """Write to the first lesson folder, then copy to the remaining folders."""
     lessons = FILE_LESSONS[name]
     primary = RAW / lessons[0]
     primary.mkdir(parents=True, exist_ok=True)
@@ -1171,7 +1171,7 @@ def main() -> None:
     rec("XLSX.1", x, "merged cells + formula Gold -10% + sheet ngừng bán", "xlsx")
 
     write_manifest(pdfs)
-    print(f"Wrote {len(FIXTURES)} new fixtures → {RAW} (theo folder bài học)")
+    print(f"Wrote {len(FIXTURES)} new fixtures -> {RAW} (grouped by lesson folder)")
     print(MANIFEST_PATH.read_text(encoding="utf-8"))
 
 

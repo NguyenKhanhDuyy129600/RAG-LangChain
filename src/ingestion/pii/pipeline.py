@@ -1,3 +1,5 @@
+"""End-to-end PII pipeline: detect -> validate -> context -> decide -> execute."""
+
 from dataclasses import dataclass, replace
 
 
@@ -16,7 +18,7 @@ from ingestion.pii.analyzer import analyze_pii
 
 @dataclass
 class PIIProcessingResult:
-    document: NormalizedDocument | None #có sanitized text nếu được TOKEN
+    document: NormalizedDocument | None  # sanitized doc, None when review is required
     has_pii: bool
     review_required: bool 
     mapping_key: str | None
@@ -27,6 +29,7 @@ def build_pii_processing_result(
     executor_result: ExecutorResult,
     mapping_store: TokenMappingStore,
 ) -> PIIProcessingResult:
+    """Persist token mappings and wrap the executor output into a result."""
 
     if executor_result.review_required:
         return PIIProcessingResult(
@@ -58,6 +61,12 @@ def build_pii_processing_result(
     )
 
 def process_pii_document(document: NormalizedDocument, analyzer, store, pii_types) -> PIIProcessingResult:
+    """Run the full PII pipeline over one normalized document.
+
+    Returns the sanitized document (or the original when no PII is found)
+    plus flags describing whether PII was detected and whether human review
+    is required.
+    """
     text = document.text
     document_type = document.document_type
     candidates = analyze_pii(text, analyzer, list(pii_types))

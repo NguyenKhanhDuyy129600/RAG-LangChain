@@ -1,4 +1,4 @@
-"""Route bảng markdown → Enum nhánh xử lý & tạo Contract."""
+"""Route markdown tables to SQL catalog, review, or narrative handling."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ DB_PATH = str(_PROJECT_ROOT / "data" / "public" / "sql" / "clinic.db")
 
 
 class TableRoute(str, Enum):
-    """Nhánh xử lý bảng: SQL (đổ catalog) hoặc REVIEW (người xem)."""
+    """Processing branch for a markdown table."""
 
     SQL = "sql"
     REVIEW = "review"
@@ -28,7 +28,7 @@ class TableRoute(str, Enum):
 
 @dataclass(frozen=True)
 class MarkdownTableContract:
-    """Một bảng trong file: vị trí [start:end] + markdown gốc + text thay thế khi không còn bảng."""
+    """A markdown table's position, original text, and replacement text."""
 
     source_file: str
     start: int
@@ -39,11 +39,12 @@ class MarkdownTableContract:
 
 @dataclass(frozen=True)
 class RouteDecision:
-    """Kết quả route_table.
+    """Result of ``route_table``.
 
-    route=SQL → sql_table là tên bảng schema (vd. services).
-    route=REVIEW → không tin, để người/pipeline sau xử lý.
-    route=None → không phải catalog: exec flatten thành narrative (vector).
+    ``route=SQL`` means ``sql_table`` names the target schema table.
+    ``route=REVIEW`` means the table is ambiguous and needs human review.
+    ``route=None`` means the table is not a catalog and should be flattened
+    into narrative text for vector retrieval.
     """
 
     route: TableRoute | None
@@ -53,28 +54,32 @@ class RouteDecision:
 
 @dataclass(frozen=True)
 class ProcessedTable:
-    """Một bảng đã extract + đã route: vị trí (contract) gắn với quyết định (decision)."""
+    """A table with both its source contract and routing decision."""
 
     contract: MarkdownTableContract
     decision: RouteDecision
 
 
-# --- 1. CÁC HÀM HELPER ---
+# --- Helpers ---------------------------------------------------------------
+
 
 def normalize_header(name: str) -> str:
-    """Chuẩn hóa tên cột để so khớp: trim, lower, gộp khoảng trắng.
+    """Normalize a header for matching: trim, lowercase, collapse whitespace.
 
-    Input:  "Giá (đ)" / "  Mã dịch vụ  "
-    Output: "giá (đ)" / "mã dịch vụ"
+    Example:
+        "Giá (đ)" / "  Mã dịch vụ  " -> "giá (đ)" / "mã dịch vụ"
     """
     return " ".join(str(name).strip().lower().split())
 
 
 def build_alias_lookup(columns: dict[str, list[str]]) -> dict[str, str]:
-    """Lật schema columns → lookup header đã normalize → tên cột SQL.
+    """Invert schema columns into a normalized-header -> SQL-column lookup.
 
-    Input:  {"service_name": ["Tên dịch vụ", "Tên"], ...}  (từ SQL_SCHEMA[table]["columns"])
-    Output: {"service_name": "service_name", "tên dịch vụ": "service_name", "tên": "service_name", ...}
+    Args:
+        columns: ``{sql_col: [alias, ...]}`` from ``SQL_SCHEMA[table]["columns"]``.
+
+    Returns:
+        ``{"service_name": "service_name", "tên dịch vụ": "service_name", ...}``
     """
     lookup: dict[str, str] = {}
     for sql_col, aliases in columns.items():
@@ -85,11 +90,17 @@ def build_alias_lookup(columns: dict[str, list[str]]) -> dict[str, str]:
 
 
 def map_df_columns_to_sql(df: pd.DataFrame, columns: dict[str, list[str]]) -> dict[str, str]:
-    """Khớp header DataFrame với alias schema; mỗi cột SQL chỉ lấy 1 header markdown (gặp trước thắng).
+    """Map DataFrame headers to SQL columns via schema aliases.
 
-    Input:  df.columns = ["Mã", "Tên dịch vụ", "Giá (đ)"]; columns = SQL_SCHEMA["services"]["columns"]
-    Output: {"service_id": "Mã", "service_name": "Tên dịch vụ", "price_vnd": "Giá (đ)"}
-    Header markdown không có trong alias → bỏ qua (không vào dict).
+    Each SQL column keeps only the first matching markdown header. Headers
+    without an alias are ignored.
+
+    Args:
+        df: DataFrame whose columns are markdown headers.
+        columns: ``{sql_col: [alias, ...]}`` schema definition.
+
+    Returns:
+        ``{sql_col: markdown_header}`` for matched columns.
     """
     lookup = build_alias_lookup(columns)
     mapped: dict[str, str] = {}
@@ -103,10 +114,11 @@ def map_df_columns_to_sql(df: pd.DataFrame, columns: dict[str, list[str]]) -> di
 
 
 def _core_hit_status(mapped: dict[str, str], core: list[str]) -> str:
-    """Đếm cột core đã khớp trong mapped.
+    """Count how many core columns are present in ``mapped``.
 
-    Input:  mapped keys = cột SQL đã map; core = ["service_id", "service_name", "price_vnd"]
-    Output: "full" (đủ hết core) | "some" (một phần) | "none" (không cột core nào).
+    Returns:
+        ``"full"`` when all core columns match, ``"some"`` for partial matches,
+        and ``"none"`` when no core column matches.
     """
     core_set = set(core)
     matched_core = core_set.intersection(mapped.keys())
@@ -121,7 +133,7 @@ _PRICE_HEADER = re.compile(r"^\d{1,3}([.,]\d{3})+$")
 
 
 def headers_look_like_data(df: pd.DataFrame) -> bool:
-    """True khi tên cột trông như số tiền (vd. 150.000) — thường do markdown mất hàng header."""
+    """Return True when column names look like prices, indicating lost headers."""
     for col in df.columns:
         name = str(col).strip()
         if _PRICE_HEADER.match(name):
@@ -129,15 +141,16 @@ def headers_look_like_data(df: pd.DataFrame) -> bool:
     return False
 
 
-# --- 2. HÀM ROUTE ---
+# --- Routing ---------------------------------------------------------------
+
 
 def route_table(df: pd.DataFrame, schema: dict[str, Any] = SQL_SCHEMA) -> RouteDecision:
-    """Quyết định bảng markdown đi SQL, REVIEW, hay narrative (route=None).
+    """Decide whether a markdown table routes to SQL, review, or narrative.
 
-    Duyệt từng bảng trong schema: map cột → xem core full/some/none.
-    - đúng 1 bảng full core → SQL + tên bảng
-    - ≥2 bảng full, hoặc chỉ some, hoặc header giống giá → REVIEW + reason
-    - không khớp gì → None (exec flatten như văn xuôi)
+    Iterates schema tables and maps columns to core fields:
+    - Exactly one table with full core match -> SQL.
+    - Multiple full matches, partial matches, or price-like headers -> REVIEW.
+    - No match -> ``route=None`` so the executor flattens it as narrative.
     """
     full_hits: list[str] = []
     partial_reasons: list[str] = []
@@ -170,18 +183,22 @@ def route_table(df: pd.DataFrame, schema: dict[str, Any] = SQL_SCHEMA) -> RouteD
             route=TableRoute.REVIEW,
             reason="Header giống dữ liệu (có thể mất tên cột)",
         )
-    # Không phải SQL/REVIEW → exec sẽ flatten như narrative
+    # No SQL/REVIEW match -> executor flattens as narrative.
     return RouteDecision(route=None, reason="Không khớp cột core nào")
 
 
-# --- 3. TRÍCH XUẤT BẢNG + VỊ TRÍ ---
+# --- Extraction ------------------------------------------------------------
+
 
 def extract_markdown_tables_with_position(markdown_text: str) -> list[dict]:
-    """Tìm khối `| ... |` trong markdown, parse thành DataFrame kèm vị trí ký tự.
+    """Find ``| ... |`` blocks in markdown and parse them into DataFrames.
 
-    Input:  toàn bộ text file .md
-    Output: list dict {start, end, table_markdown, df}. Khối parse fail → bỏ, không raise.
-    start/end dùng để exec thay đúng đoạn bảng, không đụng text xung quanh.
+    Args:
+        markdown_text: Full markdown file content.
+
+    Returns:
+        List of dicts with ``start``, ``end``, ``table_markdown``, and ``df``.
+        Blocks that fail to parse are skipped without raising.
     """
     pattern = re.compile(r"((?:^\|.*\|[ \t]*\n?)+)", re.MULTILINE)
     results = []

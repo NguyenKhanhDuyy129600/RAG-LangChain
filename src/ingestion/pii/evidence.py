@@ -1,3 +1,5 @@
+"""Aggregate detection, validation, and context evidence per candidate."""
+
 from dataclasses import dataclass
 from enum import Enum
 
@@ -41,22 +43,17 @@ class EvidenceAssessment:
 def aggregate_candidate_evidence(
     evidence: CandidateBatchEvidence,
 ) -> EvidenceAssessment:
-    """
-    Đánh giá đúng một CandidateBatchEvidence.
+    """Assess one CandidateBatchEvidence into a single EvidenceAssessment.
 
-    Input:
-        CandidateBatchEvidence chứa Detection, Validation và Context
-        của một candidate occurrence.
-
-    Output:
-        Một EvidenceAssessment.
+    Combines three signals for a single candidate occurrence:
+    detection (candidate), deterministic validation, and field context.
     """
 
     candidate = evidence.candidate
     validation = evidence.validation
     context = evidence.context
 
-    # Nhiều FieldRegion cùng nhận một candidate.
+    # Multiple FieldRegions claim the same candidate.
     if context.status == ContextStatus.AMBIGUOUS:
         return EvidenceAssessment(
             evidence=evidence,
@@ -67,7 +64,7 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Context Provider không tìm được field role.
+    # The context provider found no field role for this candidate.
     if (
         context.status != ContextStatus.MATCHED
         or context.role is None
@@ -81,7 +78,7 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Entity hiện tại không có validator.
+    # This entity type has no registered validator.
     if validation is None:
         return EvidenceAssessment(
             evidence=evidence,
@@ -94,7 +91,7 @@ def aggregate_candidate_evidence(
 
     role = context.role
 
-    # None nghĩa là role chưa được khai báo trong schema.
+    # None means the role is not declared in the schema.
     expected_entities = ROLE_ENTITY_COMPATIBILITY.get(role)
 
     if expected_entities is None:
@@ -138,8 +135,7 @@ def aggregate_candidate_evidence(
                 "NON_DETERMINISTIC_ENTITY_CONFLICTS_WITH_FIELD_ROLE",
             ),
         )
-    # Happy path:
-    # PHONE_NUMBER + VALID + CONTACT_PHONE.
+    # Happy path: PHONE_NUMBER + VALID + CONTACT_PHONE.
     if entity_matches_role and validation_is_valid:
         return EvidenceAssessment(
             evidence=evidence,
@@ -150,10 +146,9 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Detection và Context đồng thuận nhưng Validator phản đối.
+    # Detection and context agree on the role, but the validator rejects it.
     #
-    # Ví dụ:                                                                                                
-    # PHONE_NUMBER + INVALID + CONTACT_PHONE.
+    # Example: PHONE_NUMBER + INVALID + CONTACT_PHONE.
     if entity_matches_role and validation_is_invalid:
         return EvidenceAssessment(
             evidence=evidence,
@@ -164,13 +159,11 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Detection và Validation đồng thuận nhưng Context phản đối.
-    #                                                                                                                                           
-    # Ví dụ:
-    # EMAIL_ADDRESS + VALID + CONTACT_PHONE.
-    #
-    # Hoặc:
-    # PHONE_NUMBER + VALID + BOOKING_REFERENCE.
+    # Detection and validation agree, but the context points to another role.
+    #                                                            
+    # Examples:
+    #   EMAIL_ADDRESS + VALID + CONTACT_PHONE
+    #   PHONE_NUMBER + VALID + BOOKING_REFERENCE
     if not entity_matches_role and validation_is_valid:
         return EvidenceAssessment(
             evidence=evidence,
@@ -181,10 +174,10 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Validation phản bác detector và Context chỉ sang role khác.
+    # The validator contradicts the detector and context resolves to a
+    # different role.
     #
-    # Ví dụ:
-    # PHONE_NUMBER + INVALID + BOOKING_REFERENCE.
+    # Example: PHONE_NUMBER + INVALID + BOOKING_REFERENCE.
     if not entity_matches_role and validation_is_invalid:
         return EvidenceAssessment(
             evidence=evidence,
@@ -195,7 +188,7 @@ def aggregate_candidate_evidence(
             ),
         )
 
-    # Guard cho validation status chưa được hỗ trợ.
+    # Guard for validation statuses that are not yet supported.
     return EvidenceAssessment(
         evidence=evidence,
         status=EvidenceStatus.INSUFFICIENT,

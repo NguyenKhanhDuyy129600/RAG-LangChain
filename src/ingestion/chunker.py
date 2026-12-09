@@ -1,3 +1,5 @@
+"""Chunking: split routed bundle blocks into parent/child Documents."""
+
 from pathlib import Path
 
 from langchain_core.documents import Document
@@ -12,6 +14,7 @@ from ingestion.table_route_exec import route_document
 
 
 def split_parents(doc: Document) -> list[Document]:
+    """Split a document into parent sections by markdown headings."""
     header_to_split_on = [
         ("#", "H1"),
         ("##", "H2"),
@@ -40,11 +43,12 @@ def split_parents(doc: Document) -> list[Document]:
 
 
 def split_children(parent: Document) -> list[Document]:
+    """Split a parent document into smaller child chunks."""
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=400, 
+        chunk_size=400,
         chunk_overlap=50,
         separators=["\n\n", "\n", ". ", " ", ""]
-        ) 
+    )
     parent_id = parent.metadata["parent_id"]
     pieces = splitter.split_text(text=parent.page_content)
     children: list[Document] = []
@@ -62,7 +66,9 @@ def split_children(parent: Document) -> list[Document]:
         )
     return children
 
+
 def build_parent_child(docs: list[Document]) -> tuple[list[Document], list[Document]]:
+    """Build parent and child document lists from raw documents."""
     parents: list[Document] = []
     children: list[Document] = []
     for doc in docs:
@@ -71,14 +77,20 @@ def build_parent_child(docs: list[Document]) -> tuple[list[Document], list[Docum
             children.extend(split_children(parent))
     return parents, children
 
+
 def documents_from_blocks(
     bundle: Bundle | dict,
     default_meta: IngestMetadata | None = None,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
-    """Bundle → parents/children theo từng block; sql_table chỉ trên sql_catalog.
+    """Convert bundle blocks into parent/child Documents.
 
-    Metadata mỗi Document = page_meta (tier/species/page thật từ bundle.pages)
-    + block info (block_type, sql_table, page). Child thừa hưởng parent.metadata.
+    Args:
+        bundle: Bundle model or dict to chunk.
+        default_meta: Optional ingest metadata merged into every document.
+
+    Returns:
+        ``(parents, children, parent_store)`` where ``parent_store`` maps
+        ``parent_id`` to its parent Document.
     """
     if isinstance(bundle, dict):
         bundle = Bundle.model_validate(bundle)
@@ -92,7 +104,7 @@ def documents_from_blocks(
     parents: list[Document] = []
     children: list[Document] = []
 
-    # enumerate TRƯỚC, skip review SAU — giữ bi ổn định cho parent_id
+    # Enumerate before skipping review blocks so parent_id stays stable.
     for bi, block in enumerate(bundle.blocks or []):
         if block.type == "review":
             continue
@@ -101,7 +113,7 @@ def documents_from_blocks(
             pages_meta.get(block.page) if block.page is not None else None
         ) or {}
         metadata = {**base_meta, **page_meta}
-        metadata["doc_id"] = doc_id  
+        metadata["doc_id"] = doc_id
         metadata["source"] = page_meta.get("source") or doc_id
         metadata["block_type"] = block.type
         if block.page is not None:
@@ -112,14 +124,15 @@ def documents_from_blocks(
             metadata["route_reason"] = block.reason
 
         if block.type == "sql_catalog":
-            # 1 block SQL = 1 parent (giữ nguyên meta, không cắt theo heading)
+            # One SQL block becomes one parent (no heading split) so metadata
+            # stays intact for catalog retrieval.
             metadata["parent_id"] = f"{doc_id}::b{bi}::p0"
             parent = Document(page_content=block.text_replaced, metadata=metadata)
             parents.append(parent)
             children.extend(split_children(parent))
             continue
 
-        # narrative: cắt theo heading trong block
+        # Narrative blocks are split by their internal markdown headings.
         seed = Document(page_content=block.text_replaced, metadata=metadata)
         for j, parent in enumerate(split_parents(seed)):
             parent_meta = {
@@ -141,7 +154,7 @@ def chunk_bundle(
     bundle_path_: Path | str,
     default_meta: IngestMetadata | None = None,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
-    """Entry chính của stage chunk: đọc bundle JSON → parent/child Documents."""
+    """Chunk a bundle JSON file into parent/child Documents."""
     return documents_from_blocks(load_bundle(Path(bundle_path_)), default_meta)
 
 
@@ -151,7 +164,7 @@ def chunk_after_execute(
     *,
     write: bool = False,
 ) -> tuple[list[Document], list[Document], dict[str, Document]]:
-    """Compat: execute route (ghi bundle) rồi chunk từ bundle vừa tạo."""
+    """Compatibility wrapper: run routing, then chunk the resulting bundle."""
     route_document(md_path, write=write)
     return documents_from_blocks(load_bundle(bundle_path(md_path.stem)), ingest_meta)
 
@@ -182,5 +195,3 @@ if __name__ == "__main__":
         c0 = children[0]
         p = store[c0.metadata["parent_id"]]
         print("lookup ok?", c0.page_content[:40] in p.page_content)
-
-

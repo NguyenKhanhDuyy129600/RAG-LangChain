@@ -1,3 +1,5 @@
+"""Token mapping model and JSON-backed persistence for PII restore."""
+
 import json
 from pathlib import Path
 from uuid import uuid4
@@ -19,7 +21,10 @@ def restore_tokens(
     token_mappings: list[TokenMapping],
     is_authorized: bool,
 ) -> str:
+    """Swap placeholder tokens back to original values when authorized.
 
+    Unauthorized callers get the sanitized text unchanged (fail-closed).
+    """
     if not is_authorized:
         return sanitized_text
     restored_text = sanitized_text
@@ -35,7 +40,7 @@ def restore_tokens(
 
 class TokenMappingStore:
     def __init__(self, base_dir: Path) -> None:
-        # Thư mục chứa file: data/private/pii_mapping/<mapping_key>.json
+        # Directory holding one JSON file per mapping_key.
         self.base_dir = base_dir
         self.base_dir.mkdir(parents=True, exist_ok=True)
 
@@ -43,9 +48,7 @@ class TokenMappingStore:
         return self.base_dir / f"{mapping_key}.json"
 
     def save(self, mappings: list[TokenMapping]) -> str:
-        """
-        Ghi list mapping ra file JSON, trả về mapping_key.
-        """
+        """Write mappings to a JSON file and return its mapping_key."""
         mapping_key = uuid4().hex
         path = self._path_for(mapping_key)
 
@@ -57,10 +60,7 @@ class TokenMappingStore:
         return mapping_key
 
     def load(self, mapping_key: str) -> list[TokenMapping]:
-        """
-        Đọc lại list mapping theo key.
-        File không tồn tại → list rỗng (fail-closed).
-        """
+        """Load mappings by key; missing file returns an empty list (fail-closed)."""
         path = self._path_for(mapping_key)
         if not path.exists():
             return []

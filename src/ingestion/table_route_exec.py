@@ -1,4 +1,4 @@
-"""Execution: build replacement → thay bảng đúng vị trí trong file markdown gốc."""
+"""Execution stage: build replacements and substitute tables in markdown."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class TableDescriptionOut(BaseModel):
 
 @dataclass(frozen=True)
 class RouteResult:
-    """Kết quả execution: blocks typed + markdown join (để ghi file/đọc mắt)."""
+    """Execution result: typed blocks plus joined markdown for review."""
 
     source_file: str
     tables: list[ProcessedTable]
@@ -64,10 +64,10 @@ class RouteResult:
 
 
 def load_sql_table_descriptions(db_path: str = DB_PATH) -> dict:
-    """Load mô tả nghiệp vụ các bảng SQL từ clinic.db/table_metadata.
+    """Load business descriptions for SQL tables from ``clinic.db``.
 
-    Trả {table_name: {"description": ..., "columns": {...}}} —
-    KHÔNG phải metadata provenance của document (cái đó nằm trong bundle).
+    Returns ``{table_name: {"description": ..., "columns": {...}}}``. This is
+    not document provenance metadata; that lives in the bundle.
     """
     try:
         conn = sqlite3.connect(db_path)
@@ -98,7 +98,7 @@ def generate_table_description_with_llm(
     *,
     fallback: str = FALLBACK_TABLE_DESCRIPTION,
 ) -> str:
-    """Khi thiếu business_description: gọi LLM với thông tin tối thiểu."""
+    """Generate a table description with the LLM when none is stored."""
     payload = {
         "table_name": table_name,
         "columns": columns,
@@ -142,7 +142,7 @@ def save_table_description_if_empty(
     description: str,
     db_path: str = DB_PATH,
 ) -> bool:
-    """Persist mô tả LLM chỉ khi business_description đang trống."""
+    """Persist an LLM-generated description only when the field is empty."""
     text = (description or "").strip()
     if not table_name or not text or text == FALLBACK_TABLE_DESCRIPTION:
         return False
@@ -187,7 +187,7 @@ def build_replacement_text(
 
         mapped_cols = map_df_columns_to_sql(df, cols_dict)
 
-        # Label mẫu = tên cột markdown gốc (không dùng tên cột SQL).
+        # Sample labels use the original markdown column names, not SQL names.
         sample_rows = []
         for _, row in df.head(2).iterrows():
             row_items = []
@@ -224,7 +224,7 @@ def build_replacement_text(
     if decision.route == TableRoute.REVIEW:
         return REVIEW_PLACEHOLDER
 
-    # Không SQL/REVIEW → flatten narrative (vector mặc định)
+    # Non-SQL/REVIEW tables are flattened into narrative text for vectors.
     rows_text = df.apply(
         lambda row: ", ".join(
             f"{col}: {val}" for col, val in row.items() if bool(pd.notna(val))
@@ -240,10 +240,15 @@ def materialize_blocks(
     *,
     page: int | None = None,
 ) -> list[BlockModel]:
-    """B2 — original + ProcessedTable → list[BlockModel] sẵn sàng ghi bundle.
+    """Materialize blocks from original text and routed tables.
 
-    page: page_num nếu route theo page → block.page = page.
-    start/end = offset LOCAL trong original_text truyền vào.
+    Args:
+        original_text: Source text containing the tables.
+        tables: Routed table results with contracts and decisions.
+        page: Optional page number for per-page routing.
+
+    Returns:
+        Ordered ``BlockModel`` list covering narrative gaps and table blocks.
     """
     ordered = sorted(tables, key=lambda t: t.contract.start)
     blocks: list[BlockModel] = []
@@ -331,11 +336,18 @@ def _route_tables_in_text(
     *,
     page: int | None = None,
 ) -> list[ProcessedTable]:
-    """Extract + route + build replacement cho mọi bảng trong 1 đoạn text.
+    """Extract, route, and build replacements for every table in ``text``.
 
-    page: page_num khi route theo page → override key = "{page}:{start_local}".
-    page=None (whole-file legacy) → key = str(start) offset trong text.
-    Contract.start/end giữ LOCAL (theo text truyền vào).
+    Args:
+        text: Markdown text to scan.
+        source_file: Source filename for contracts.
+        schema: Table schema definitions.
+        sql_table_descriptions: Loaded SQL table metadata.
+        overrides: Optional manual review overrides.
+        page: Page number for per-page routing; ``None`` uses whole-text offsets.
+
+    Returns:
+        List of ``ProcessedTable`` with contracts and routing decisions.
     """
     tables_data = extract_markdown_tables_with_position(text)
     processed: list[ProcessedTable] = []
@@ -343,7 +355,7 @@ def _route_tables_in_text(
         df = t_data["df"]
         decision = route_table(df, schema)
 
-        # Override tay của người review thắng route_table
+        # Manual review overrides take precedence over route_table.
         key = f"{page}:{t_data['start']}" if page is not None else str(t_data["start"])
         ov = (overrides or {}).get(key)
         if ov:
@@ -372,7 +384,7 @@ def process_markdown_file(
     schema: dict[str, Any] = SQL_SCHEMA,
     overrides: dict[str, dict[str, Any]] | None = None,
 ) -> list[ProcessedTable]:
-    """Legacy: route trên TOÀN file md như 1 đoạn text (base_offset=0)."""
+    """Legacy path: route tables across the whole markdown file as one text."""
     sql_table_descriptions = load_sql_table_descriptions()
     text = md_path.read_text(encoding="utf-8")
     return _route_tables_in_text(
@@ -385,10 +397,11 @@ def update_bundle_blocks(
     block_models: list[BlockModel],
     md_text: str,
 ) -> Path:
-    """Route stage: ghi blocks[] vào bundle của doc_id (= md stem).
+    """Route stage: write ``blocks[]`` into the bundle for ``md_path``.
 
-    Bundle có sẵn (từ parse) → update blocks + created_by.route.
-    Chưa có → tạo minimal bundle không pages (chunk vẫn chạy, thiếu page meta).
+    Updates an existing bundle's blocks and ``created_by.route`` timestamp. If
+    no bundle exists, creates a minimal bundle without pages; chunking still
+    runs but page metadata will be missing.
     """
     path = bundle_path(md_path.stem)
     digest = md_sha256(md_text)
@@ -420,15 +433,21 @@ def route_document(
     *,
     write: bool = True,
 ) -> RouteResult:
-    """Route stage: route từng bảng → materialize blocks → ghi vào bundle.
+    """Route stage: route each table, materialize blocks, and update the bundle.
 
-    write=True → ghi routed text ra <stem>.routed.md (KHÔNG đè md gốc).
-    Bundle luôn được cập nhật — đó là output chính của stage route.
+    Args:
+        md_path: Markdown file to route.
+        schema: Table schema definitions.
+        write: When True, also write ``<stem>.routed.md`` (does not overwrite
+            the source markdown).
+
+    Returns:
+        ``RouteResult`` with typed blocks and joined routed text.
     """
     original_text = md_path.read_text(encoding="utf-8")
 
-    # Bundle (nếu có) cung cấp pages[] để route THEO TỪNG PAGE —
-    # page của block biết ngay, không cần map offset ngược.
+    # When a bundle exists, route per page so block.page is known directly
+    # without mapping offsets back from the joined markdown.
     bpath = bundle_path(md_path.stem)
     bundle = load_bundle(bpath) if bpath.exists() else None
     overrides = bundle.overrides if bundle else {}
@@ -453,7 +472,7 @@ def route_document(
                 materialize_blocks(p.text, procs, page=p.page)
             )
     else:
-        # Fallback: không có bundle → route trên toàn md, blocks không có page
+        # Fallback: no bundle -> route the whole markdown file at once.
         procs = _route_tables_in_text(
             original_text, md_path.name, schema, sql_table_descriptions, overrides
         )

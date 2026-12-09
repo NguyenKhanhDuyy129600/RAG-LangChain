@@ -1,3 +1,5 @@
+"""Sample PII candidates for manual validator checks."""
+
 import phonenumbers
 from email_validator import EmailNotValidError, validate_email
 from phonenumbers import NumberParseException

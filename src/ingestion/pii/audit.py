@@ -1,3 +1,9 @@
+"""Build safe audit records for PII decisions.
+
+Audit output is masked so it can be logged or stored without leaking
+raw PII values.
+"""
+
 from ingestion.pii.evidence import CandidateBatchEvidence
 
 
@@ -8,6 +14,7 @@ MASK_RULES = {
 }
 
 def mask_value(raw: str, entity_type: str) -> str:
+    """Mask a raw PII value, keeping a few prefix/suffix characters visible."""
     raw = raw.strip()
     rule = MASK_RULES.get(entity_type, MASK_RULES["DEFAULT"])
     if rule.get("at_domain") and "@" in raw:
@@ -26,8 +33,8 @@ def mask_value(raw: str, entity_type: str) -> str:
 def build_safe_audit_record(
     text: str,
     evidence: CandidateBatchEvidence,
-    ) -> dict: 
-    
+    ) -> dict:
+    """Build an audit dict for one candidate; all values are masked."""
     candidate = evidence.candidate
     validation = evidence.validation
     context = evidence.context

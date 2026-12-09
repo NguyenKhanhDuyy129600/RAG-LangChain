@@ -1,3 +1,5 @@
+"""Apply PII decisions to a document: tokenize or keep each candidate."""
+
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -8,16 +10,21 @@ from ingestion.pii.policy import PIIAction, PIIDecisionResult
 
 
 class ExecutorResult(BaseModel):
-    sanitized: str | None #text đã tokenize
+    sanitized: str | None  # tokenized text, or None when review is required
     token_mappings: list[TokenMapping]
     review_required: bool
 
 def build_token(role: str | None) -> str:
+    """Generate a unique placeholder token for a PII role."""
     safe_role = role or "UNKNOWN"
     token_id = uuid4().hex
     return f"<PII:{safe_role}:{token_id}>"
 
 def pii_executor(document: NormalizedDocument, decision_results: list[PIIDecisionResult]) -> ExecutorResult:
+    """Replace TOKENIZE spans with placeholder tokens, right-to-left.
+
+    Returns review_required=True and no output when any decision is REVIEW.
+    """
     for result in decision_results:
         if result.action == PIIAction.REVIEW:
             return ExecutorResult(
@@ -35,7 +42,7 @@ def pii_executor(document: NormalizedDocument, decision_results: list[PIIDecisio
 
     for result in ordered_results:
         if result.action == PIIAction.KEEP:
-            continue       
+            continue
         
         if result.action == PIIAction.TOKENIZE:
             start = result.candidate_start
@@ -68,4 +75,5 @@ def pii_executor(document: NormalizedDocument, decision_results: list[PIIDecisio
 
 
 def get_candidate_start(result: PIIDecisionResult) -> int:
+    """Sort key: candidate start offset in the original text."""
     return result.candidate_start

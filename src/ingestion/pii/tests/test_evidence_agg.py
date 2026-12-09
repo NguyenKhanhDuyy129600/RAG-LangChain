@@ -198,7 +198,7 @@ def test_conflict_when_valid_entity_conflicts_with_field_role():
 
 
 def test_conflict_when_phone_valid_on_booking_reference():
-    # PHONE_NUMBER + VALID + BOOKING_REFERENCE (tuple rỗng)
+    # PHONE_NUMBER + VALID + BOOKING_REFERENCE (empty entity tuple)
     evidence = _make_evidence(
         entity_type="PHONE_NUMBER",
         validation=_valid_phone(),

@@ -1,10 +1,11 @@
-"""Sinh lại 5 PDF nội bộ (Lễ tân) bản rút gọn theo MVP.
+"""Regenerate 5 slim internal PDFs (Receptionist) for the MVP demo.
 
-Bỏ phần không cần cho demo: đặt cọc, no-show phạt, biểu mẫu giấy,
-bàn giao ca chi tiết. Giữ: quy trình check-in, đặt/đổi/hủy lịch,
-xử lý tình huống quầy, và status "chờ xác nhận" của chatbot (QT-LT-17).
+Drops demo-irrelevant content: deposits, no-show penalties, paper forms,
+detailed shift handover. Keeps: check-in flow, book/change/cancel
+appointments, counter situations, and the chatbot "pending confirmation"
+status (QT-LT-17).
 
-Output: data/private/exports/*.pdf (ghi đè bản đầy đủ trước đó).
+Output: data/private/exports/*.pdf (overwrites the earlier full versions).
 """
 
 from pathlib import Path
@@ -224,7 +225,7 @@ def doc18() -> None:
 
 
 def doc19() -> None:
-    # Bản rút gọn: bỏ toàn bộ phần đặt cọc, giữ hủy sát giờ + no-show ở mức quy trình
+    # Slim version: drop all deposit content; keep late-cancel + no-show at process level.
     build(
         "quy_dinh_huy_no_show.pdf",
         "QUY ĐỊNH NỘI BỘ: HỦY LỊCH VÀ NO-SHOW",
@@ -300,7 +301,7 @@ if __name__ == "__main__":
     doc18()
     doc19()
     doc20()
-    # Dọn bản trùng: bộ có prefix số + file cũ tên coc_huy_no_show
+    # Remove duplicates: numbered-prefix copies and the legacy coc_huy_no_show file.
     for stale in OUT_DIR.glob("*.pdf"):
         name = stale.stem
         if name[:2].isdigit() or name == "quy_dinh_coc_huy_no_show":

@@ -1,3 +1,5 @@
+"""Cohere-based reranking for retrieved documents."""
+
 import cohere
 from langchain_core.documents import Document
 
@@ -9,6 +11,16 @@ def reranker(
     query: str,
     top_n: int | None = None,
 ) -> list[Document]:
+    """Rerank ``docs`` for ``query`` and return the top ``top_n``.
+
+    Args:
+        docs: Candidate documents from hybrid retrieval.
+        query: User question used for relevance scoring.
+        top_n: Number of documents to keep. Defaults to ``RERANK_TOP_N``.
+
+    Returns:
+        The reranked document list, truncated to ``top_n``.
+    """
     if not docs:
         return []
 

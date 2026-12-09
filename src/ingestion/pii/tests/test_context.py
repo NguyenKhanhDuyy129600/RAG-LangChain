@@ -1,6 +1,3 @@
-# from model.context import ContextBundle
-
-
 def test_create_context_bundle():
     bundle = ContextBundle(
         candidate_start=35,

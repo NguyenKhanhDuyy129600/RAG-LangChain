@@ -1,7 +1,8 @@
-"""Orchestrator stage chunk: bundle → parents (SQLite) + children (JSON).
+"""Chunk-stage orchestrator: bundle -> parents (SQLite) + children (JSON).
 
-Chạy độc lập với parse/route/embed — đọc bundle đã có sẵn.
-Embed stage (sau) đọc data/processed/chunks/<doc_id>.chunks.json → vector store.
+Runs independently of parse/route/embed by reading existing bundles. The
+embed stage later reads ``data/processed/chunks/<doc_id>.chunks.json`` and
+writes vector stores.
 """
 
 from __future__ import annotations
@@ -18,9 +19,14 @@ def ingest_bundles(
     *,
     only_doc_ids: set[str] | None = None,
 ) -> list[dict]:
-    """Chunk mọi bundle → parents vào parent_docs.db, children vào chunks/*.json.
+    """Chunk every bundle into parents and children.
 
-    Trả summary per doc: {doc_id, parents, children, skipped_review}.
+    Args:
+        bundle_dir: Directory containing ``*.bundle.json`` files.
+        only_doc_ids: Optional set of doc ids to process.
+
+    Returns:
+        Per-document summaries with parent/child/review counts.
     """
     summaries: list[dict] = []
     for bpath in iter_bundles(bundle_dir):

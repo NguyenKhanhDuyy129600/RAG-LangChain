@@ -1,3 +1,5 @@
+"""Deterministic validators for PII candidate spans."""
+
 import phonenumbers
 from typing import Optional
 from email_validator import ( 
@@ -31,6 +33,7 @@ class ValidateCandidateResult(BaseModel):
 
 
 def validate_email(text, candidate) -> ValidateCandidateResult:
+    """Check email syntax only; deliverability is intentionally skipped."""
     value = text[candidate.start:candidate.end]
     try:
         validated = validate_email_address(value, check_deliverability=False)
@@ -49,6 +52,7 @@ def validate_email(text, candidate) -> ValidateCandidateResult:
         )
 
 def validate_phone(text: str, candidate) -> ValidateCandidateResult:
+    """Validate a phone candidate against Vietnamese numbering rules."""
     value = text[candidate.start:candidate.end].strip()
 
     try:
@@ -101,6 +105,7 @@ def validate_person(
     text: str,
     candidate,
 ) -> ValidateCandidateResult:
+    """Person names have no deterministic validator; only emptiness is checked."""
     value = text[candidate.start:candidate.end].strip()
 
     if value == "":
@@ -127,7 +132,8 @@ VALIDATORS = {
 
 
 def validate_candidate(text, candidate) -> ValidateCandidateResult | None:
-    validator = VALIDATORS.get(candidate.entity_type)   
+    """Dispatch to the entity-specific validator; None when unsupported."""
+    validator = VALIDATORS.get(candidate.entity_type)
 
     if validator is None: 
         return None

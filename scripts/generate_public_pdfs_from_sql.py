@@ -1,10 +1,11 @@
-"""Gen PDF public từ SQLite services — fixture học normalize / nối bảng.
+"""Generate public PDFs from the SQLite services table — fixtures for
+normalization / table-joining exercises.
 
-Nguồn sự thật: data/public/sql/clinic.db (bảng services).
+Source of truth: data/public/sql/clinic.db (services table).
 Output: data/public/exports/
 
-Mỗi PDF = một failure mode khi parse → markdown/DataFrame.
-Không đọc data archive / data/raw cũ.
+Each PDF exercises one parse failure mode when converting to markdown/DataFrame.
+Does not read the legacy data archive / data/raw folders.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ NAVY = HexColor("#1F3A5F")
 PINK = HexColor("#C45C7A")
 LINE = HexColor("#CCCCCC")
 
-# Độ rộng cột chuẩn: Mã | Tên | Đơn vị | Giá | Ghi chú
+# Standard column widths: Code | Name | Unit | Price | Note
 COL_W = [70, 145, 50, 80, 178]
 HEADERS = ["Mã", "Tên dịch vụ", "Đơn vị", "Giá (đ)", "Ghi chú"]
 
@@ -49,7 +50,7 @@ def fmt_price(vnd: int | None) -> str:
 def load_services() -> list[dict]:
     if not DB_PATH.exists():
         raise FileNotFoundError(
-            f"Thiếu {DB_PATH}. Chạy trước: python data/public/sql/init_services.py"
+            f"Missing {DB_PATH}. Run first: python data/public/sql/init_services.py"
         )
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -90,7 +91,7 @@ def footer_bar(c: pdf_canvas.Canvas, page: int, total: int) -> None:
 
 
 def fit_text(c: pdf_canvas.Canvas, text: str, font: str, size: int, max_width: float) -> str:
-    """Cắt theo độ rộng thật; ưu tiên đứt ở khoảng trắng, không cắt giữa từ nếu còn chỗ."""
+    """Truncate by real width; prefer breaking at whitespace, never mid-word if possible."""
     text = text or ""
     if c.stringWidth(text, font, size) <= max_width:
         return text
@@ -106,7 +107,7 @@ def fit_text(c: pdf_canvas.Canvas, text: str, font: str, size: int, max_width: f
             break
     if line:
         return line
-    # từ đầu quá dài → cắt ký tự
+    # First word alone is too long -> hard character cut.
     out = ""
     for ch in text:
         if c.stringWidth(out + ch, font, size) > max_width:
@@ -220,14 +221,14 @@ def service_cells(
 
 
 def make_co_vien(path: Path, rows: list[dict]) -> None:
-    """Bảng có viền + ô Đơn vị trống (forward-fill / rowspan giả)."""
+    """Bordered table with a blank Unit cell (simulated forward-fill / rowspan)."""
     c = new_canvas(path)
     header_bar(c, "BẢNG GIÁ DỊCH VỤ")
     y = H - 80
     draw_row(c, y, HEADERS, COL_W, header=True, grid=True)
     y -= 24
     for row in rows:
-        # DV_XRAY: để trống Đơn vị — phải forward-fill từ dòng trên
+        # DV_XRAY: leave Unit blank -> must be forward-filled from the row above.
         blank = row["service_id"] == "DV_XRAY"
         draw_row(
             c,
@@ -245,11 +246,11 @@ def make_co_vien(path: Path, rows: list[dict]) -> None:
 
 
 def make_mat_ten_cot(path: Path, rows: list[dict]) -> None:
-    """Một trang, bảng có viền nhưng KHÔNG có hàng tên cột từ đầu (không phải cắt trang)."""
+    """Single page, bordered table but NO header row from the start (not a page break)."""
     c = new_canvas(path)
     header_bar(c, "BẢNG GIÁ DỊCH VỤ")
     y = H - 80
-    # Không gọi draw_row HEADERS — chỉ data
+    # Skip draw_row for HEADERS — data rows only.
     for row in rows[:12]:
         draw_row(c, y, service_cells(row), COL_W, header=False, grid=True)
         y -= 24
@@ -260,14 +261,14 @@ def make_mat_ten_cot(path: Path, rows: list[dict]) -> None:
 
 
 def make_khong_vien(path: Path, rows: list[dict]) -> None:
-    """Không viền + hàng đầu dính cột Mã|Tên → malformed 4 cột."""
+    """No borders + first row merges Code|Name -> malformed 4-column layout."""
     c = new_canvas(path)
     header_bar(c, "BẢNG GIÁ DỊCH VỤ")
     y = H - 80
     draw_row(c, y, HEADERS, COL_W, header=True, grid=False)
     y -= 24
 
-    # Hàng 1: gộp Mã + Tên → chỉ còn 4 ô (lệch schema)
+    # Row 1: merge Code + Name -> only 4 cells (schema mismatch).
     merged_w = [222, 55, 85, 161]
     first = rows[0]
     merged_cells = [
@@ -289,9 +290,9 @@ def make_khong_vien(path: Path, rows: list[dict]) -> None:
 
 
 def make_2_trang(path: Path, rows: list[dict]) -> None:
-    """Trang 2 không header cột; ghi chú trang 1 bị cắt cụt."""
+    """Page 2 has no column header; page-1 notes are truncated mid-sentence."""
     if len(rows) < 10:
-        raise ValueError("Cần ≥10 services để tách 2 trang có ý nghĩa.")
+        raise ValueError("Need >=10 services to split into 2 meaningful pages.")
 
     split = 8
     page1, page2 = rows[:split], rows[split:]
@@ -302,13 +303,13 @@ def make_2_trang(path: Path, rows: list[dict]) -> None:
     draw_row(c, y, HEADERS, COL_W, header=True, grid=True)
     y -= 24
     for row in page1:
-        # Không cắt cụt mô tả — hiện đủ theo độ rộng cột
+        # Do not truncate descriptions — show them fully within column width.
         draw_row(c, y, service_cells(row), COL_W, header=False, grid=True)
         y -= 24
     footer_bar(c, 1, 2)
     c.showPage()
 
-    # Trang 2: KHÔNG vẽ lại header cột — chỉ data tiếp
+    # Page 2: do NOT redraw the column header — data rows only.
     header_bar(c, "BẢNG GIÁ DỊCH VỤ")
     y = H - 80
     for row in page2:
@@ -319,7 +320,7 @@ def make_2_trang(path: Path, rows: list[dict]) -> None:
 
 
 def make_hai_bang_khac_nghia(path: Path, rows: list[dict]) -> None:
-    """Niêm yết + KM + lịch nghỉ (cấu trúc khác, không phải bảng giá)."""
+    """Price list + promo + holiday schedule (different structure, not a price table)."""
     niemyet = rows[:6]
     promo = []
     for row in rows[6:12]:
@@ -369,7 +370,7 @@ def make_hai_bang_khac_nghia(path: Path, rows: list[dict]) -> None:
 
 
 def make_policy_narrative(path: Path) -> None:
-    """Policy đặt lịch + bảng phụ phí mix — không khớp schema services."""
+    """Booking policy narrative + mixed fee table — does not match the services schema."""
     fee_headers = ["Trường hợp", "Hướng xử lý"]
     fee_w = [260, 263]
     fees = [
@@ -608,7 +609,7 @@ def make_faq(path: Path) -> None:
     ]
 
     title = "CÂU HỎI THƯỜNG GẶP — NHA KHOA ĐÔNG NAM"
-    # Chia trang theo ước lượng chiều cao (~100pt/câu)
+    # Split pages by estimated height (~100pt per Q&A block).
     pages: list[list[tuple[str, str]]] = [[]]
     used = 0
     budget = int(H - 80 - 50)
@@ -714,7 +715,7 @@ def main() -> None:
 
     write_readme(OUT_DIR, jobs)
     print(f"README → {OUT_DIR / 'README.md'}")
-    print(f"Đã gen {len(jobs)} PDF.")
+    print(f"Generated {len(jobs)} PDFs.")
 
 
 if __name__ == "__main__":

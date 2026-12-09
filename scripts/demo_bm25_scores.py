@@ -1,8 +1,8 @@
-"""Demo BM25Okapi.get_scores — cùng ý với src/pipeline/retriever.py."""
+"""Demo BM25Okapi.get_scores — same scoring path as src/pipeline/retriever.py."""
 
 from rank_bm25 import BM25Okapi
 
-# --- corpus giả (3 chunk) ---
+# --- toy corpus (3 chunks) ---
 docs = [
     "Laser CO2 buổi lẻ giá 4.500.000 đồng tại tầng 2",
     "HIFU Face 600 line giá 8.900.000 đồng phòng tầng 3",
@@ -26,6 +26,6 @@ for i, (score, doc) in enumerate(zip(scores, docs)):
 
 ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
 print()
-print("Thứ tự sau sort (như bm25_search):")
+print("Ranked order (same as bm25_search):")
 for rank, (i, score) in enumerate(ranked, start=1):
     print(f"  #{rank}  doc[{i}]  score={score:.4f}")

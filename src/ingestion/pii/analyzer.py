@@ -1,4 +1,8 @@
-# Detect PII candidates from extracted text
+"""PII candidate detection via Microsoft Presidio.
+
+Wraps AnalyzerEngine with Vietnam-specific phone context so that
+recognition quality matches local document conventions.
+"""
 
 from presidio_analyzer import AnalyzerEngine
 from presidio_analyzer.predefined_recognizers import PhoneRecognizer
@@ -27,6 +31,10 @@ def analyze_pii(
     analyzer: AnalyzerEngine,
     entities: list[str] | None
 ) -> list:
+    """Detect PII candidates in `text` restricted to `entities`.
+
+    Returns Presidio RecognizerResult objects ordered by position.
+    """
     results = analyzer.analyze(
         text,
         language="en",
@@ -36,6 +44,7 @@ def analyze_pii(
     return results
     
 def configure_analyzer(analyzer):
+    """Replace the default phone recognizer with a VN-region aware one."""
     analyzer.registry.remove_recognizer("PhoneRecognizer")
     analyzer.registry.add_recognizer(
         PhoneRecognizer(
@@ -47,4 +56,5 @@ def configure_analyzer(analyzer):
 
 
 def create_analyzer() -> AnalyzerEngine:
+    """Build a configured AnalyzerEngine ready for PII detection."""
     return configure_analyzer(AnalyzerEngine())

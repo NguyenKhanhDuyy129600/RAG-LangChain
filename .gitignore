@@ -29,6 +29,17 @@ src/golden_dataset/*.bak
 
 # personal learning/apply plan (not for repo)
 ke-hoach-chi-tiet.md
-AGENTS.md
-CLAUDE.md
+/AGENTS.md
+/CLAUDE.md
 LEARNING_RULES.md
+
+# learning docs & sessions (local only, kept for IDE/AI)
+sessions/
+editIDE/
+spec-*.md
+spec-*/
+STUDY_HANDOFF.md
+gap.md
+learning_strategy.md
+frontend/learning-overview.html
+practice/

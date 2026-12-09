@@ -1,4 +1,4 @@
-"""Alias header markdown → cột SQL. Thêm bảng mới chỉ cần thêm key vào đây."""
+"""Alias mapping from markdown table headers to SQL column names."""
 
 SQL_SCHEMA = {
     "services": {
@@ -9,6 +9,7 @@ SQL_SCHEMA = {
             "price_vnd": ["Giá (đ)", "Giá", "Đơn giá"],
             "description": ["Ghi chú", "Mô tả"]
         },
-        "core": ["service_id", "service_name", "price_vnd"] # Chỉ cần 3 cột này
+        # Only these core columns are required for a SQL route match.
+        "core": ["service_id", "service_name", "price_vnd"]
     }
 }

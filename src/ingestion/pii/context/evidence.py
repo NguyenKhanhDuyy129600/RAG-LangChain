@@ -1,3 +1,5 @@
+"""Context evidence model: which field role a candidate likely belongs to."""
+
 import re
 from dataclasses import dataclass
 from enum import Enum

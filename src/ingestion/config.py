@@ -1,3 +1,5 @@
+"""Application settings loaded from environment variables."""
+
 import os
 from pathlib import Path
 
@@ -8,6 +10,7 @@ load_dotenv(_PROJECT_ROOT / ".env")
 
 
 def _resolve_path(raw: str | None, default: str) -> str:
+    """Resolve a path relative to the project root when not absolute."""
     value = raw or default
     path = Path(value)
     if path.is_absolute():
@@ -16,8 +19,10 @@ def _resolve_path(raw: str | None, default: str) -> str:
 
 
 class Settings:
+    """Central configuration for models, storage, and external services."""
+
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-    OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL")      
+    OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL")
     EMBEDDINGS_MODEL = os.getenv("EMBEDDINGS_MODEL")
     LLM_MODEL = os.getenv("LLM_MODEL")
     MEDIUM_LLM_MODEL = os.getenv("MEDIUM_LLM_MODEL")

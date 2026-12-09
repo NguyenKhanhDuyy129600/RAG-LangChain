@@ -51,7 +51,7 @@ PII_TYPES = {
     "ADDRESS",
 }
 
-# SoT clinic public contacts — compare bằng dạng chuẩn hóa, không so raw span.
+# SoT for public clinic contacts; compare normalized forms, not raw spans.
 PUBLIC_HOTLINES = {
     "1800.0000",
     "1900.8811",
@@ -155,7 +155,7 @@ def docling_to_markdown(
     stitch: bool = False,
 ) -> NormalizedDocument:
     if stitch:
-        # Cả PDF rồi stitch — page_range 1 trang thì không có gì để ghép
+        # Stitching requires the whole PDF; a one-page range has nothing to merge.
         doc = stitch_tables(converter.convert(path).document)
     else:
         doc = converter.convert(
@@ -192,11 +192,12 @@ def llamaparse_page(
     tier: str = "agentic",
     timeout_s: int = 180,
 ) -> NormalizedDocument | None:
-    """T3 — paid fallback: LlamaParse trên đúng 1 trang.
+    """T3 — paid fallback: run LlamaParse on a single page.
 
-    Extract trang ra PDF tạm (tránh parse cả file = tốn credit),
-    upload → parse_file → poll job → markdown.
-    Trả None nếu thiếu API key / lỗi / timeout — caller fallback skip.
+    Extracts the page to a temporary PDF (avoids parsing the whole file and
+    wasting credits), uploads it, polls the parse job, and returns markdown.
+    Returns None when the API key is missing, an error occurs, or the job
+    times out; callers should fall back to skip.
     """
     if not Settings.LLAMA_CLOUD_API_KEY:
         return None
@@ -206,7 +207,7 @@ def llamaparse_page(
 
     from llama_cloud.client import LlamaCloud
 
-    # Extract 1 trang ra file PDF tạm
+    # Extract one page to a temporary PDF file.
     tmp_path: Path | None = None
     try:
         with pymupdf.open(path) as doc:
@@ -215,7 +216,7 @@ def llamaparse_page(
             tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False)
             tmp_path = Path(tmp.name)
             tmp.close()
-            # pymupdf stubs thiếu insert_pdf/save -> annotate Any
+            # pymupdf stubs may miss insert_pdf/save; keep the single-doc object Any.
             single: Any = pymupdf.open()
             try:
                 single.insert_pdf(doc, from_page=page_num, to_page=page_num)
@@ -235,7 +236,7 @@ def llamaparse_page(
 
         deadline = time.time() + timeout_s
         while time.time() < deadline:
-            # expand='markdown' → result.markdown là MarkdownResult{pages:[{markdown}]}
+            # expand='markdown' -> result.markdown is MarkdownResult{pages:[{markdown}]}.
             result = client.v_2.get_parse_job(job.id, expand="markdown")
             status = str(getattr(result.job, "status", "")).upper()
             if "COMPLETED" in status or "SUCCESS" in status:
@@ -259,7 +260,7 @@ def llamaparse_page(
             time.sleep(3)
         return None
     except Exception as e:
-        print(f"T3 LlamaParse lỗi page-{page_num} {path.name}: {e}")
+        print(f"T3 LlamaParse failed for page-{page_num} {path.name}: {e}")
         return None
     finally:
         if tmp_path and tmp_path.exists():
@@ -337,8 +338,8 @@ def accept_parsed_page(
         document = replace(document, document_type="clinic_booking")
 
     if public or internal:
-        # Public marketing + tài liệu nội bộ (không PII):
-        # bỏ qua PII + quality_check (giữ behavior cũ)
+        # Public marketing and internal docs have no PII; skip PII processing
+        # and quality_check while preserving legacy behavior.
         meta = IngestMetadata(
             source=path.name,
             unit=f"page-{page_num}",
@@ -355,8 +356,8 @@ def accept_parsed_page(
 
     if store is None or analyzer is None or pii_types is None:
         raise ValueError(
-            "private ingest cần analyzer/pii_types/store — "
-            "truyền public=True nếu là dữ liệu public"
+            "private ingest requires analyzer/pii_types/store — "
+            "pass public=True for public data"
         )
     pii = process_pii_document(document, analyzer, store, pii_types)
 
@@ -407,7 +408,7 @@ def accept_parsed_page(
 
 
 # =========================================================
-# DISPATCHER — XỬ LÝ MỘT TRANG
+# DISPATCHER — PROCESS ONE PAGE
 # =========================================================
 
 def dispatch_scan(
@@ -453,7 +454,7 @@ def t3_paid_page(
     public: bool = False,
     internal: bool = False,
 ) -> DispatcherResult:
-    """T3 — paid fallback (LlamaParse). Output thống nhất qua accept_parsed_page."""
+    """T3 paid fallback (LlamaParse); output is normalized via accept_parsed_page."""
     document = llamaparse_page(path, page_num)
     if document and gate_markdown(document.text):
         return accept_parsed_page(
@@ -485,7 +486,7 @@ def dispatch_digital(
     public: bool = False,
     internal: bool = False,
 ) -> DispatcherResult:
-    # PDF có bảng -> Docling + table-stitcher (multi-page)
+    # PDFs with tables -> Docling + table-stitcher (multi-page).
     if has_tables(path, page_num):
         document = docling_to_markdown(
             path, page_num, converter, stitch=True
@@ -509,7 +510,7 @@ def dispatch_digital(
             internal=internal,
         )
 
-    # Không có bảng -> PyMuPDF4LLM
+    # No tables -> PyMuPDF4LLM first.
     document = pymupdf4llm_to_document(path, page_num)
     if gate_markdown(document.text):
         return accept_parsed_page(
@@ -526,7 +527,7 @@ def dispatch_digital(
             internal=internal,
         )
 
-    # T1 không đạt -> fallback Docling
+    # T1 failed the gate -> fall back to Docling.
     document = docling_to_markdown(path, page_num, converter)
     if gate_markdown(document.text):
         return accept_parsed_page(
@@ -591,7 +592,7 @@ def dispatch_pdf(
 # =========================================================
 
 def md_safe(value) -> str:
-    """Escape giá trị để không phá bảng Markdown."""
+    """Escape a value so it cannot break a Markdown table cell."""
     if value is None:
         return "-"
     return str(value).replace("|", "\\|").replace("\n", " ")
@@ -661,7 +662,7 @@ def make_error_row(
 
 
 # =========================================================
-# BUILD LEDGER — XỬ LÝ MỘT FILE PDF
+# BUILD LEDGER — PROCESS ONE PDF FILE
 # =========================================================
 
 def build_ledger(
@@ -679,7 +680,7 @@ def build_ledger(
     contents = []
     pages = []
 
-    # Đường dẫn Markdown + bundle đầu ra của PDF này
+    # Markdown output path and bundle path for this PDF.
     md_path = cal_md(file_path)
 
     try:
@@ -718,7 +719,7 @@ def build_ledger(
                         "tier:", result.tier
                     )
 
-                    # Chỉ gom trang đã PASS — giữ cấu trúc trước index
+                    # Only collect PASS pages, preserving order before indexing.
                     if result.ok and result.document:
                         contents.append(
                             f"\n\n"
@@ -751,7 +752,7 @@ def build_ledger(
                     })
 
                 except Exception as e:
-                    # Một trang lỗi không làm dừng PDF
+                    # A single-page failure must not stop the whole PDF.
                     rows.append(
                         make_error_row(
                             f"page-{page_num}",
@@ -760,7 +761,7 @@ def build_ledger(
                     )
 
     except Exception as e:
-        # PDF hỏng, không mở được
+        # PDF could not be opened or is corrupt.
         rows.append(
             make_error_row(
                 "-",
@@ -769,7 +770,7 @@ def build_ledger(
         )
 
     # -------------------------
-    # GHI MARKDOWN NỘI DUNG
+    # WRITE MARKDOWN CONTENT
     # -------------------------
 
     if contents:
@@ -793,14 +794,14 @@ def build_ledger(
 
     else:
         if md_path.exists():
-            # Xóa output cũ nếu không có trang PASS
+            # Remove stale outputs when no page passed.
             md_path.unlink()
         stale_bundle = bundle_path(file_path.stem)
         if stale_bundle.exists():
             stale_bundle.unlink()
 
     # -------------------------
-    # GHI LEDGER
+    # WRITE LEDGER
     # -------------------------
 
     write_ledger_report(file_path, rows)
@@ -810,7 +811,7 @@ def build_ledger(
 
 
 # =========================================================
-# BATCH — XỬ LÝ TOÀN BỘ FOLDER
+# BATCH — PROCESS THE ENTIRE FOLDER
 # =========================================================
 
 def run_batch(
@@ -825,9 +826,7 @@ def run_batch(
 ) -> None:
 
     if not folder.is_dir():
-        raise FileNotFoundError(
-            f"Không tìm thấy folder: {folder}"
-        )
+        raise FileNotFoundError(f"Folder not found: {folder}")
 
     all_rows = []
     file_summaries = []
@@ -839,7 +838,7 @@ def run_batch(
 
     for file_path in files:
 
-        print(f"\nĐang xử lý: {file_path.name}")
+        print(f"\nProcessing: {file_path.name}")
 
         if file_path.suffix.lower() != ".pdf":
 
@@ -933,8 +932,8 @@ def run_batch(
         f"- ERROR: {totals['ERROR']}",
         f"- UNSUPPORTED: {totals['UNSUPPORTED']}",
         "",
-        "> PASS/SKIP/ERROR tính theo trang PDF; "
-        "UNSUPPORTED tính theo file.",
+        "> PASS/SKIP/ERROR are counted per PDF page; "
+        "UNSUPPORTED is counted per file.",
         "",
     ])
 
@@ -951,12 +950,12 @@ def run_batch(
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Ingest PDF theo nguồn.")
+    parser = argparse.ArgumentParser(description="Ingest PDFs by source.")
     parser.add_argument(
         "--source",
         choices=sorted(SOURCES),
         default="public",
-        help="public → data/public/exports, private → data/private/exports",
+        help="public -> data/public/exports, private -> data/private/exports",
     )
     args = parser.parse_args()
 

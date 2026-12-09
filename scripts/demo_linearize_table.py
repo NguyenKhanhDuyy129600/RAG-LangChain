@@ -1,4 +1,4 @@
-"""PDF.3 demo: Docling table object → labeled records. Không parse Markdown."""
+"""PDF.3 demo: Docling table object -> labeled records. No Markdown parsing."""
 
 import os
 
@@ -28,7 +28,7 @@ if __name__ == "__main__":
     result = converter.convert(PDF, page_range=(1, 1))
     doc = result.document
     if not doc.tables:
-        print("Không có table object.")
+        print("No table object found.")
     else:
         df = doc.tables[0].export_to_dataframe(doc=doc)
         records = linearize_simple_table(df)
@@ -36,4 +36,4 @@ if __name__ == "__main__":
         OUT.write_text(text, encoding="utf-8")
         print(text)
         print("---")
-        print(f"ghi {OUT} ({len(records)} records)")
+        print(f"wrote {OUT} ({len(records)} records)")

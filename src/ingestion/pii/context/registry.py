@@ -1,3 +1,5 @@
+"""Static registries: field alias rules, PII allowlist, role-entity map."""
+
 import re
 from dataclasses import dataclass
 
@@ -15,7 +17,7 @@ class LabelMatch:
     start: int
     end: int
 
-# Số công khai đã xác minh (không allowlist chỉ vì label "Hotline").
+# Verified public numbers; a "Hotline" label alone is not enough to allowlist.
 PII_ALLOWLIST: set[str] = {
     "1800.0000",
     "1900.8811",

@@ -22,11 +22,9 @@ def build_field_context_evidences(
     document_type: str | None,
     candidates: list[RecognizerResult],
 ) -> list[ContextEvidence]:
-    """
-    Tìm Field Context cho từng candidate dựa trên alias mention
-    và quan hệ vị trí trong text.
+    """Find field context for each candidate via label aliases and position.
 
-    Output giữ nguyên thứ tự với candidates:
+    Output keeps the same order as `candidates`:
         candidates[0] <-> contexts[0]
         candidates[1] <-> contexts[1]
     """
@@ -83,11 +81,10 @@ def _find_all_alias_matches(
 def _dedupe_overlapping_mentions(
     found_matches: list[LabelMatch],
 ) -> list[LabelMatch]:
-    """
-    Loại alias ngắn nằm trong alias dài.
+    """Drop shorter aliases fully contained in a longer overlapping alias.
 
-    Ví dụ: "số điện thoại" nằm trong "số điện thoại khách"
-    → chỉ giữ alias dài hơn.
+    Example: "số điện thoại" inside "số điện thoại khách"
+    -> only the longer alias is kept.
     """
     found_matches = sorted(
         found_matches,
@@ -178,15 +175,14 @@ def _is_valid_label_candidate_link(
     mention: LabelMatch,
     candidate: RecognizerResult,
 ) -> bool:
-    """
-    Label phải nằm hoàn toàn trước candidate, không quá xa,
-    không qua nhiều paragraph, và khoảng giữa chỉ là separator.
+    """A label is valid only when it sits fully before the candidate, is
+    close enough, does not cross multiple paragraphs, and is separated from
+    the candidate by separators only.
 
-    Cho phép:
-    "Label: value", "Label - value", "Label | value",
-    "**Label:** value", "Label\\nvalue"
+    Allowed forms: "Label: value", "Label - value", "Label | value",
+    "**Label:** value", "Label\\nvalue".
     """
-    # Cũng loại trường hợp candidate overlap với chính label.
+    # Also rejects the case where the candidate overlaps the label itself.
     if mention.end > candidate.start:
         return False
 
@@ -204,10 +200,7 @@ def _is_valid_label_candidate_link(
 def _pick_nearest_mentions(
     position_matches: list[tuple[int, LabelMatch]],
 ) -> list[LabelMatch]:
-    """
-    Ưu tiên label gần nhất.
-    Nếu cùng khoảng cách, ưu tiên alias dài hơn.
-    """
+    """Prefer the nearest label; break ties by preferring the longer alias."""
     position_matches = sorted(
         position_matches,
         key=lambda item: (

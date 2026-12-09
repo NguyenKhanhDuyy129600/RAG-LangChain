@@ -1,8 +1,4 @@
-"""Kho output của stage chunk — parents (SQLite lookup) + children (JSON artifact).
-
-- parents: KHÔNG embed — chỉ lookup khi retrieve ra child cần context rộng.
-- children: JSON per doc_id — embed stage sau đọc file này → vector store.
-"""
+"""Storage for chunk-stage outputs: parents in SQLite, children as JSON."""
 
 from __future__ import annotations
 
@@ -18,6 +14,7 @@ CHUNKS_DIR = Path("data/processed/chunks")
 
 
 def _connect(db_path: Path = PARENT_DB) -> sqlite3.Connection:
+    """Open the parent-docs SQLite database and ensure the schema exists."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
     conn.execute(
@@ -39,7 +36,7 @@ def save_parents(
     parents: list[Document],
     db_path: Path = PARENT_DB,
 ) -> int:
-    """Replace toàn bộ parents của doc_id (re-ingest an toàn, không duplicate)."""
+    """Replace all parents for ``doc_id`` and return the inserted count."""
     conn = _connect(db_path)
     try:
         conn.execute("DELETE FROM parent_docs WHERE doc_id = ?", (doc_id,))
@@ -62,7 +59,7 @@ def save_parents(
 
 
 def delete_parents(doc_id: str, db_path: Path = PARENT_DB) -> int:
-    """Xóa toàn bộ parents của doc_id."""
+    """Delete all parents for ``doc_id`` and return the number removed."""
     conn = _connect(db_path)
     try:
         cur = conn.execute(
@@ -73,9 +70,9 @@ def delete_parents(doc_id: str, db_path: Path = PARENT_DB) -> int:
     finally:
         conn.close()
 
-    
+
 def get_parent(parent_id: str, db_path: Path = PARENT_DB) -> Document | None:
-    """Lookup parent theo parent_id — dùng lúc retrieval expand context."""
+    """Look up a parent document by ``parent_id`` for retrieval expansion."""
     conn = _connect(db_path)
     try:
         row = conn.execute(
@@ -93,6 +90,7 @@ def get_parent(parent_id: str, db_path: Path = PARENT_DB) -> Document | None:
 
 
 def chunks_path(doc_id: str, chunks_dir: Path = CHUNKS_DIR) -> Path:
+    """Return the JSON artifact path for a document's children."""
     return chunks_dir / f"{doc_id}.chunks.json"
 
 
@@ -101,7 +99,7 @@ def save_children(
     children: list[Document],
     chunks_dir: Path = CHUNKS_DIR,
 ) -> Path:
-    """Ghi children ra JSON — embed stage đọc lại, không cần re-chunk."""
+    """Write children to JSON so the embed stage does not need to re-chunk."""
     out = chunks_path(doc_id, chunks_dir)
     out.parent.mkdir(parents=True, exist_ok=True)
     payload = [
@@ -121,9 +119,9 @@ def load_children(
     doc_id: str,
     chunks_dir: Path = CHUNKS_DIR,
 ) -> list[Document]:
+    """Load children documents for ``doc_id`` from the JSON artifact."""
     raw = json.loads(chunks_path(doc_id, chunks_dir).read_text(encoding="utf-8"))
     return [
         Document(page_content=item["page_content"], metadata=item["metadata"])
         for item in raw
     ]
-

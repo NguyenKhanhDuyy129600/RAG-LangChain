@@ -1,9 +1,13 @@
+"""Ingestion metadata model and text quality gate."""
+
 from datetime import date
+
 from pydantic import BaseModel
 
 
-# Dùng Pydantic BaseModel (bỏ @dataclass)
 class IngestMetadata(BaseModel):
+    """Provenance and processing status for an ingested unit."""
+
     source: str
     unit: str
     tier: str
@@ -14,8 +18,14 @@ class IngestMetadata(BaseModel):
     mapping_key: str | None = None
 
 
-
 def quality_check(text: str, min_chars: int, max_garble_ratio: float) -> bool:
+    """Return True when text is long enough and not mostly replacement chars.
+
+    Args:
+        text: Extracted text to evaluate.
+        min_chars: Minimum stripped length required.
+        max_garble_ratio: Maximum allowed ratio of ``U+FFFD`` characters.
+    """
     cleaned_text = text.strip()
 
     if not cleaned_text or len(cleaned_text) < min_chars:
@@ -45,17 +55,15 @@ if __name__ == "__main__":
     for text in texts:
         is_ok = quality_check(text, min_chars=20, max_garble_ratio=0.1)
 
-        # Đủ 7 tham số: source, unit, tier, species, section, ingest_date, pii_ok
         meta = IngestMetadata(
             source="path",
             unit="page_0",
             tier="T2",
             species="digital",
-            section="main_section",  # Đã bổ sung trường 'section'
+            section="main_section",
             ingest_date=date.today(),
             pii_ok=is_ok,
         )
 
-        # In kết quả ra màn hình
         print(f"Text: '{text}' -> OK: {is_ok}")
         print(meta, "\n")

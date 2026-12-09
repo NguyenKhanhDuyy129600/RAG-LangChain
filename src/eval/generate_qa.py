@@ -1,10 +1,14 @@
+"""Generate golden QA pairs from retrieved chunks for RAG evaluation."""
+
 import hashlib
 import json
 from pathlib import Path
+
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, SecretStr
+
 from ingestion.config import Settings
 from pipeline.retriever import get_all_documents, load_store
 
@@ -30,6 +34,7 @@ reason=""
 """
 )
 MIN_CHUNK_CHAR = 80
+
 
 class QAGeneration(BaseModel):
     """Structured LLM output: whether the chunk is usable, plus the QA pair."""
@@ -95,8 +100,8 @@ def pre_filter(chunks: list[Document]) -> list[str]:
     chunks_filter_lenght = []
     chunks_filter_header = []
     for chunk in chunks:
-        # Bỏ chunk SQL catalog — context là serialization nhân tạo,
-        # không phải tài liệu tự nhiên; golden chỉ đo retrieve trên docs thật
+        # Skip SQL catalog chunks: their context is a synthetic serialization,
+        # not a natural document, so they are not valid golden retrieval cases.
         if chunk.metadata.get("block_type") == "sql_catalog":
             continue
         context = chunk.page_content
@@ -105,16 +110,16 @@ def pre_filter(chunks: list[Document]) -> list[str]:
     for content in chunks_filter_lenght:
         all_content = content.splitlines()
         body_content = [
-            all_c for all_c in all_content 
+            all_c for all_c in all_content
             if all_c.strip() and not all_c.strip().startswith("#")
-        ] 
+        ]
         body = "\n".join(body_content)
-        if len(body) < 20: 
+        if len(body) < 20:
             continue
         chunks_filter_header.append(content)
     return chunks_filter_header
 
- 
+
 def check_hash_dedup_context(chunks: list[str]) -> list[str]:
     """Remove duplicate chunk contents by SHA-256 hash, keep first occurrence."""
     seen: set[str] = set()
@@ -176,13 +181,13 @@ def build_golden_dataset() -> None:
     print(f"seen_questions_from_file={len(seen)}")
     for chunk in chunks_filtered:
         result = datasetCall(chunk)
-        if not result.usable :
+        if not result.usable:
             setgoldenSkipData(
                 chunk, result.question, result.ground_truth, reason=result.reason
             )
             continue
-        # LLM đã quyết usable; chỉ loại khi question/GT rỗng
-        # (GT ngắn kiểu "10 năm" vẫn hợp lệ — không check độ dài)
+        # The LLM already decided usable; only reject empty question/GT.
+        # Short answers like "10 năm" are still valid, so no length check here.
         if not result.question.strip() or not result.ground_truth.strip():
             setgoldenSkipData(
                 chunk, result.question, result.ground_truth,

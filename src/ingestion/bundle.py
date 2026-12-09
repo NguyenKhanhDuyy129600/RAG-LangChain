@@ -1,11 +1,13 @@
-"""Document bundle: artifact trung gian giữa parse → route → chunk.
+"""Document bundle: intermediate artifact between parse -> route -> chunk.
 
-Một file per source: data/processed/bundles/<doc_id>.bundle.json
-- Parse stage ghi: doc_id, md_sha256, source_sha256, pages[]
-- Route stage append: blocks[] (kèm pages[] tính sẵn — chunk không phải map lại)
-- Chunk stage chỉ đọc.
+One file per source: ``data/processed/bundles/<doc_id>.bundle.json``.
 
-Xem BUNDLE_PIPELINE.md ở root repo.
+- Parse stage writes: ``doc_id``, ``md_sha256``, ``source_sha256``, ``pages[]``.
+- Route stage appends: ``blocks[]`` (with precomputed ``pages[]`` so chunking
+  does not need to map offsets back).
+- Chunk stage only reads.
+
+See ``BUNDLE_PIPELINE.md`` at the repository root.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ BlockType = Literal["narrative", "sql_catalog", "review"]
 
 
 class PageModel(BaseModel):
-    """Một trang đã parse: text + metadata (tier/species/...)."""
+    """A parsed page: text plus metadata (tier/species/...)."""
 
     page: int
     text: str
@@ -32,30 +34,32 @@ class PageModel(BaseModel):
 
 
 class BlockModel(BaseModel):
-    """Một block sau route; pages[] tính sẵn tại route stage (option A).
+    """A routed block with precomputed page mapping.
 
-    source_markdown: bảng gốc trong md — chỉ set cho block review
-    (để người review đọc lại bảng thật, vì block.text chỉ là placeholder).
+    ``source_markdown`` stores the original table markdown for ``review``
+    blocks so reviewers can inspect the real table; ``block.text`` only holds
+    a placeholder in that case.
     """
 
     type: BlockType
     text_replaced: str
     sql_table: str | None = None
     reason: str | None = None
-    # start/end = offset LOCAL trong pages[page].text (per-page route)
+    # start/end are offsets LOCAL to pages[page].text for per-page routing.
     start: int = 0
     end: int = 0
-    page: int | None = None  # page_num trong bundle.pages; None = fallback whole-md
+    page: int | None = None  # page_num in bundle.pages; None = whole-md fallback
     source_markdown: str | None = None
 
 
 class Bundle(BaseModel):
-    """Toàn bộ trạng thái của một document qua các stage.
+    """Full document state across ingestion stages.
 
-    overrides: quyết định tay của người review.
-    Key per-page route: "{page}:{start}" (start = offset local trong page text).
-    Legacy whole-file route: str(start) = offset trong md đã join.
-    Route stage áp trước route_table → deterministic, không bị re-route ghi đè.
+    ``overrides`` holds manual review decisions. Per-page route keys look like
+    ``"{page}:{start}"`` where ``start`` is a local offset in page text. Legacy
+    whole-file route keys are plain ``str(start)`` offsets in the joined
+    markdown. Route-stage overrides apply before ``route_table`` so they are
+    deterministic and cannot be overwritten by re-routing.
     """
 
     version: int = 1
@@ -79,10 +83,14 @@ def new_bundle(
     source_file: str = "",
     source_path: Path | None = None,
 ) -> Bundle:
-    """Bundle sau parse stage: pages có, blocks=null.
+    """Create a bundle after the parse stage: pages present, blocks empty.
 
-    source_path: đường dẫn file nguồn thật (PDF) để hash bytes.
-    source_file chỉ là tên hiển thị — không đủ để hash.
+    Args:
+        doc_id: Document identifier (usually the source file stem).
+        md_text: Joined markdown text used for ``md_sha256``.
+        pages: Parsed page models.
+        source_file: Display name of the source file.
+        source_path: Real source file path used for byte-level hashing.
     """
     return Bundle(
         doc_id=doc_id,
@@ -96,25 +104,27 @@ def new_bundle(
 
 
 def now_iso() -> str:
+    """Return the current UTC timestamp in ISO format."""
     return datetime.now(timezone.utc).isoformat()
 
 
 def md_sha256(md_text: str) -> str:
-    """Hash của markdown đã join — phát hiện md đổi → bundle stale."""
+    """Hash joined markdown to detect stale bundles after markdown changes."""
     return hashlib.sha256(md_text.encode("utf-8")).hexdigest()
 
 
 def source_sha256(pdf_path: Path) -> str:
-    """Hash bytes file nguồn (PDF) — detect input đổi trước khi parse."""
+    """Hash source file bytes to detect input changes before parsing."""
     return hashlib.sha256(pdf_path.read_bytes()).hexdigest()
 
 
 def bundle_path(doc_id: str, bundle_dir: Path = BUNDLE_DIR) -> Path:
+    """Return the bundle JSON path for ``doc_id``."""
     return bundle_dir / f"{doc_id}.bundle.json"
 
 
 def save_bundle(bundle: Bundle, path: Path | None = None) -> Path:
-    """Ghi bundle atomic: .tmp → rename, tránh file nửa vời khi crash."""
+    """Write a bundle atomically via ``.tmp`` -> rename to avoid partial files."""
     out = path or bundle_path(bundle.doc_id)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(out.suffix + ".tmp")
@@ -127,27 +137,32 @@ def save_bundle(bundle: Bundle, path: Path | None = None) -> Path:
 
 
 def load_bundle(path: Path) -> Bundle:
+    """Load and validate a bundle JSON file."""
     return Bundle.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def iter_bundles(bundle_dir: Path = BUNDLE_DIR) -> list[Path]:
+    """Return sorted paths of all bundle JSON files in ``bundle_dir``."""
     return sorted(bundle_dir.glob("*.bundle.json"))
 
+
 def source_status(file_path: Path) -> Literal["new", "changed", "same"]:
-    """file_path → doc_id=stem → check bundle tồn tại + source_sha256."""
+    """Classify a source file as new/changed/same by comparing source hashes."""
     doc_id = file_path.stem
-    bunlde_path = bundle_path(doc_id)
-    if not bunlde_path.exists():
+    bundle_file = bundle_path(doc_id)
+    if not bundle_file.exists():
         return "new"
-    bundle = load_bundle(bunlde_path)
+    bundle = load_bundle(bundle_file)
     if not bundle.source_sha256 or bundle.source_sha256 != source_sha256(file_path):
         return "changed"
     return "same"
 
-def collect_review_items(bundle_dir: Path = BUNDLE_DIR) -> list[dict[str, Any]]:
-    """Quét mọi bundle → danh sách block type=review (thay review_queue.json).
 
-    Mỗi item: doc_id, block_index, start, end, page, reason, source_markdown.
+def collect_review_items(bundle_dir: Path = BUNDLE_DIR) -> list[dict[str, Any]]:
+    """Collect all ``review`` blocks across bundles (replaces review_queue.json).
+
+    Each item contains ``doc_id``, ``block_index``, ``start``, ``end``,
+    ``page``, ``reason``, and ``source_markdown``.
     """
     items: list[dict[str, Any]] = []
     for path in iter_bundles(bundle_dir):

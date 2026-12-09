@@ -1,15 +1,22 @@
+"""LLM answer generation with structured citations."""
+
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
+
 from ingestion.config import Settings
 
 
 class RagAnswer(BaseModel):
+    """Structured answer returned by the generator."""
+
     answer: str
     citations: list[int]
 
+
 def build_context(docs: list[Document]) -> str:
+    """Format retrieved documents as numbered context blocks."""
     parts = []
     for i, doc in enumerate(docs, start=1):
         parts.append(f"[id={i}]\n{doc.page_content}")
@@ -17,6 +24,15 @@ def build_context(docs: list[Document]) -> str:
 
 
 def ask(result_hybrid: list[Document], query: str) -> RagAnswer:
+    """Generate a grounded answer for ``query`` from retrieved documents.
+
+    Args:
+        result_hybrid: Reranked documents used as context.
+        query: User question.
+
+    Returns:
+        A ``RagAnswer`` with the answer text and validated citation IDs.
+    """
     context = build_context(result_hybrid)
     llm = ChatOpenAI(
         model=Settings.LLM_MODEL,
@@ -49,15 +65,15 @@ def ask(result_hybrid: list[Document], query: str) -> RagAnswer:
 
 if __name__ == "__main__":
     docs = [
-            Document(
-                page_content="Xin chào! Rất vui được hỗ trợ bạn.",
-            ),
-            Document(
-                page_content="Ngôn ngữ lập trình Python rất phổ biến trong AI.",
-            ),
-            Document(
-                page_content="LangChain giúp kết nối các LLM với dữ liệu riêng của bạn.",
-            )
-        ]
+        Document(
+            page_content="Xin chào! Rất vui được hỗ trợ bạn.",
+        ),
+        Document(
+            page_content="Ngôn ngữ lập trình Python rất phổ biến trong AI.",
+        ),
+        Document(
+            page_content="LangChain giúp kết nối các LLM với dữ liệu riêng của bạn.",
+        )
+    ]
     query = "LangChain có vai trò gì?"
     print(ask(docs, query))

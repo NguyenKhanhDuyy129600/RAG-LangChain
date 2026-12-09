@@ -8,6 +8,7 @@
 | File | Vai trò |
 |------|---------|
 | `editIDE/rag-clinic-teaching-v2_REVISED.mdc` | **Rule dạy học** — brief một file, explicit code, 4 trạng thái; không nhầm `ok`=ingest-ready (**dạy thế nào**) |
+| `editIDE/LEARNING_RULES.md` | **Quy tắc học trong phiên** — không dump code, nấc thang gợi ý, học viên tự gõ code, kiểm tra hiểu + 3 câu hỏi cuối buổi |
 | `editIDE/study-pacing_REMOVED.txt` | Rule nhịp học cũ — **đã tắt**, chỉ lưu trữ |
 | `editIDE/ROADMAP_V2_REVISED.md` | **Lộ trình + lịch 6 cycle + tiến độ + Pareto 80% + electives DUY NHẤT** |
 | `editIDE/LEARNING_PROFILE_REVISED.md` | Năng lực + điểm khó D1–D7 + cách giải thích hiệu quả + log quan sát (KHÔNG chứa tiến độ) |

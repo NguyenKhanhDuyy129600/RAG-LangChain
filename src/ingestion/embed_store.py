@@ -1,13 +1,14 @@
-"""Embed stage: chunks/*.json → Chroma (2 collection vật lý).
+"""Embed stage: chunks/*.json -> Chroma (two physical collections).
 
-- user_store        ← chunk có metadata.visibility = "public"
-- receptionist_store ← chunk có visibility = "private" (internal + PII)
+- ``user_store``         <- chunks with ``metadata.visibility == "public"``
+- ``receptionist_store`` <- chunks with ``visibility == "private"``
 
-Doc-level idempotent: delete(where doc_id) ở CẢ 2 collection trước,
-add_documents vào collection đúng visibility. Doc đổi visibility thì
-vector tự "nhảy store" sau lần embed lại.
-child_id deterministic → vector id = metadata.child_id.
-Parents KHÔNG embed — nằm trong parent_docs.db, retrieve expand sau.
+Embedding is document-level idempotent: delete by ``doc_id`` in both
+collections before adding documents to the collection matching visibility.
+When a document changes visibility, its vectors move stores on the next embed.
+``child_id`` is deterministic, so the vector id equals ``metadata.child_id``.
+Parents are not embedded; they live in ``parent_docs.db`` for retrieval-time
+context expansion.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ _stores: dict[str, Chroma] = {}
 
 
 def get_store(collection_name: str = PUBLIC_COLLECTION) -> Chroma:
-    """Chroma store theo collection name (cache trong process)."""
+    """Return a cached Chroma store for ``collection_name``."""
     if collection_name not in _stores:
         embedding = OllamaEmbeddings(
             base_url=Settings.OLLAMA_BASE_URL,
@@ -45,14 +46,17 @@ def get_store(collection_name: str = PUBLIC_COLLECTION) -> Chroma:
 
 
 def _with_ids(children: list[Document]) -> list[Document]:
-    """Gán vector id = child_id deterministic (doc::b::p::child)."""
+    """Assign deterministic vector ids from ``child_id`` metadata."""
     for c in children:
         c.id = c.metadata.get("child_id")
     return children
 
 
 def _target_collection(children: list[Document]) -> str:
-    """visibility của doc → tên collection. Mặc định private nếu thiếu."""
+    """Return the collection name for a document's visibility.
+
+    Defaults to the private collection when visibility metadata is missing.
+    """
     for c in children:
         vis = c.metadata.get("visibility")
         if vis:
@@ -61,9 +65,14 @@ def _target_collection(children: list[Document]) -> str:
 
 
 def embed_doc(doc_id: str) -> int:
-    """Re-embed 1 doc vào collection theo visibility. Trả số children."""
+    """Re-embed one document into the collection matching its visibility.
+
+    Returns:
+        Number of child chunks embedded.
+    """
     children = load_children(doc_id, CHUNKS_DIR)
-    # Xóa doc_id ở cả 2 collection — tránh stale khi doc đổi visibility
+    # Delete doc_id from both collections so stale vectors cannot survive a
+    # visibility change.
     for name in _COLLECTIONS:
         get_store(name).delete(where={"doc_id": doc_id})
     if children:
@@ -78,7 +87,11 @@ def embed_all(
     *,
     only_doc_ids: set[str] | None = None,
 ) -> dict[str, int]:
-    """Embed mọi doc có chunks/*.json. Trả {doc_id: n_children}."""
+    """Embed every document with a ``*.chunks.json`` artifact.
+
+    Returns:
+        Mapping of ``doc_id`` to the number of embedded children.
+    """
     results: dict[str, int] = {}
     for cpath in sorted(chunks_dir.glob("*.chunks.json")):
         doc_id = cpath.name[: -len(".chunks.json")]
@@ -90,13 +103,13 @@ def embed_all(
 
 
 def delete_doc_vectors(doc_id: str) -> None:
-    """Xóa mọi vector của doc ở cả 2 collection (không đụng artifacts local)."""
+    """Delete all vectors for ``doc_id`` from both collections."""
     for name in _COLLECTIONS:
         get_store(name).delete(where={"doc_id": doc_id})
 
 
 def reset_collection(persist_dir: str | Path = Settings.CHROMA_PERSIST_DIR) -> None:
-    """Xóa TOÀN BỘ collection trong Chroma persist dir (dùng khi đổi schema)."""
+    """Delete every collection in the Chroma persist directory."""
     client = chromadb.PersistentClient(path=str(persist_dir))
     for col in client.list_collections():
         client.delete_collection(col.name)

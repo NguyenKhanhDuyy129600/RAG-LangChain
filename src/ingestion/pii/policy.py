@@ -1,3 +1,5 @@
+"""Map evidence assessments to PII actions (tokenize / keep / review)."""
+
 from enum import Enum
 
 from pydantic import BaseModel
@@ -26,6 +28,7 @@ class PIIDecisionResult(BaseModel):
     reason: str
 
 def policy_decision(evidence_assessment: EvidenceAssessment) -> PIIDecisionResult:
+    """Resolve an EvidenceAssessment into a concrete PII action."""
     status = evidence_assessment.status
     candidate = evidence_assessment.evidence.candidate
     role = evidence_assessment.resolved_role

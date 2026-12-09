@@ -1,7 +1,7 @@
-"""Ingest PDF trong data/private/exports → markdown + bundle → route → chunk → embed.
+"""Ingest PDFs in data/private/exports -> markdown + bundle -> route -> chunk -> embed.
 
-Tài liệu nội bộ (không PII): build_ledger(internal=True) — skip PII analyzer,
-visibility="private" → embed vào collection receptionist_store.
+Internal documents (no PII): build_ledger(internal=True) skips the PII
+analyzer, visibility="private" -> embedded into 'receptionist_store'.
 Output: data/processed/<stem>.md + bundles/ + chunks/ (doc_id = stem).
 """
 
@@ -30,26 +30,26 @@ def main() -> None:
     converter = DocumentConverter()
     pdfs = sorted(EXPORTS.glob("*.pdf"))
     if not pdfs:
-        raise SystemExit(f"Không có PDF trong {EXPORTS}")
+        raise SystemExit(f"No PDFs found in {EXPORTS}")
     skipped = 0
     for pdf in pdfs:
         status = source_status(pdf)
         if status == "same":
             skipped += 1
-            print(f"\n{pdf.name}: SKIP (source không đổi)")
+            print(f"\n{pdf.name}: SKIP (source unchanged)")
             continue
-        print(f"\nĐang xử lý: {pdf.name} [{status}]")
+        print(f"\nProcessing: {pdf.name} [{status}]")
         rows = build_ledger(pdf, converter, internal=True)
         passed = sum(1 for r in rows if r["status"] == "PASS")
         print(f"  → PASS={passed}/{len(rows)} pages")
         print(f"  → bundle: {bundle_path(pdf.stem)}")
 
-        # Cascade tiếp cho doc mới/đổi: route → chunk → embed
+        # Continue the cascade for new/changed docs: route -> chunk -> embed.
         route_document(cal_md(pdf), write=False)
         ingest_bundles(only_doc_ids={pdf.stem})
         embed_doc(pdf.stem)
         print(f"  → routed + chunked + embedded {pdf.stem}")
-    print(f"\nXong. Skip {skipped}/{len(pdfs)} file không đổi.")
+    print(f"\nDone. Skipped {skipped}/{len(pdfs)} unchanged files.")
 
 
 if __name__ == "__main__":

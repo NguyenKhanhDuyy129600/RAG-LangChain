@@ -1,4 +1,4 @@
-"""Tạo SQLite public: bảng services (danh mục dịch vụ cho khách hàng)."""
+"""Create the public SQLite services table (customer-facing service catalog)."""
 
 from pathlib import Path
 import sqlite3
@@ -16,6 +16,7 @@ cursor.execute(
         service_name TEXT NOT NULL,
         unit TEXT,
         price_vnd INTEGER,
+        duration_minutes INTEGER,
         description TEXT
     )
     """
@@ -28,6 +29,7 @@ sample_data = [
         "Cấy ghép Implant",
         "Răng",
         15_000_000,
+        120,
         "Trọn gói, bảo hành 10 năm",
     ),
     (
@@ -36,6 +38,7 @@ sample_data = [
         "Tẩy trắng răng",
         "Lần",
         2_500_000,
+        60,
         "Công nghệ Laser, giảm 10% cho HS-SV",
     ),
     (
@@ -44,6 +47,7 @@ sample_data = [
         "Niềng răng mắc cài",
         "Ca",
         35_000_000,
+        60,
         "Trọn gói 24 tháng",
     ),
     (
@@ -52,6 +56,7 @@ sample_data = [
         "Cạo vôi răng",
         "Lần",
         300_000,
+        30,
         "Siêu âm, lấy cao răng + đánh bóng",
     ),
     (
@@ -60,6 +65,7 @@ sample_data = [
         "Trám răng sâu",
         "Răng",
         450_000,
+        30,
         "Composite ánh sáng, bảo hành 12 tháng",
     ),
     (
@@ -68,6 +74,7 @@ sample_data = [
         "Nhổ răng khôn",
         "Răng",
         2_000_000,
+        30,
         "Răng khôn mọc lệch, có thể cần tiểu phẫu",
     ),
     (
@@ -76,6 +83,7 @@ sample_data = [
         "Điều trị tủy răng",
         "Răng",
         1_800_000,
+        60,
         "Lấy tủy + trám bít ống tủy",
     ),
     (
@@ -84,6 +92,7 @@ sample_data = [
         "Răng sứ Zirconia",
         "Răng",
         6_500_000,
+        60,
         "Mão sứ không kim loại, bảo hành 5 năm",
     ),
     (
@@ -92,6 +101,7 @@ sample_data = [
         "Niềng răng trong suốt",
         "Ca",
         55_000_000,
+        90,
         "Khay trong suốt, lịch tái khám 6–8 tuần/lần",
     ),
     (
@@ -100,6 +110,7 @@ sample_data = [
         "Dán sứ Veneer",
         "Răng",
         8_000_000,
+        120,
         "Mặt dán sứ mỏng, bảo tồn men răng",
     ),
     (
@@ -108,6 +119,7 @@ sample_data = [
         "Khám răng trẻ em",
         "Lần",
         200_000,
+        30,
         "Khám + tư vấn vệ sinh răng miệng cho trẻ",
     ),
     (
@@ -116,6 +128,7 @@ sample_data = [
         "Trám bít hố rãnh",
         "Răng",
         350_000,
+        30,
         "Phòng sâu răng hàm cho trẻ",
     ),
     (
@@ -124,6 +137,7 @@ sample_data = [
         "Chụp X-quang răng",
         "Phim",
         150_000,
+        15,
         "Phim quanh chóp kỹ thuật số",
     ),
     (
@@ -132,6 +146,7 @@ sample_data = [
         "Chụp CT Cone Beam",
         "Lần",
         800_000,
+        30,
         "3D phục vụ implant / răng khôn",
     ),
     (
@@ -140,6 +155,7 @@ sample_data = [
         "Điều trị viêm nướu",
         "Lần",
         1_200_000,
+        45,
         "Cạo vôi sâu + hướng dẫn chăm sóc tại nhà",
     ),
 ]
@@ -147,8 +163,8 @@ sample_data = [
 cursor.executemany(
     """
     INSERT OR REPLACE INTO services
-        (service_id, category, service_name, unit, price_vnd, description)
-    VALUES (?, ?, ?, ?, ?, ?)
+        (service_id, category, service_name, unit, price_vnd, duration_minutes, description)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     """,
     sample_data,
 )
@@ -166,8 +182,8 @@ cursor.execute(
 metadata_data = [
     (
         "services",
-        "Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính và giá VNĐ.",
-        "service_id: Mã dịch vụ; category: Nhóm dịch vụ; service_name: Tên; unit: Đơn vị; price_vnd: Giá VNĐ; description: Mô tả ngắn",
+        "Bảng này chứa danh mục dịch vụ nha khoa public cho khách hàng: mã, tên, nhóm (category), đơn vị tính, giá VNĐ và thời lượng khám.",
+        "service_id: Mã dịch vụ; category: Nhóm dịch vụ; service_name: Tên; unit: Đơn vị; price_vnd: Giá VNĐ; duration_minutes: Thời lượng khám (phút); description: Mô tả ngắn",
     ),
 ]
 
@@ -178,4 +194,4 @@ cursor.executemany(
 
 conn.commit()
 conn.close()
-print(f"Đã tạo xong Database {DB_PATH}: bảng services + table_metadata!")
+print(f"Created database {DB_PATH}: services + table_metadata tables ready.")
