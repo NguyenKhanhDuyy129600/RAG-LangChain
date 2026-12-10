@@ -14,5 +14,5 @@ class AskResponse(BaseModel):
     """Outbound answer payload."""
 
     answer: str
-    citations: list[int]
+    citations: list[dict]
     cached: bool

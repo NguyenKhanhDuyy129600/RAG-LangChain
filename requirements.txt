@@ -9,6 +9,10 @@ chromadb
 pypdf
 python-dotenv
 rank-bm25
+phonenumbers
+fastapi
+uvicorn
+redis
 langchain-cohere
 cohere
 ragas

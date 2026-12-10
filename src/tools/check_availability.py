@@ -34,6 +34,15 @@ def list_doctors() -> list[str]:
         return [r[0] for r in conn.execute("SELECT doctor_id FROM doctors")]
 
 
+def doctor_names() -> dict[str, str]:
+    """Return a ``doctor_id -> full_name`` mapping from the doctors table."""
+    with sqlite3.connect(DB_PATH) as conn:
+        return {
+            r[0]: r[1]
+            for r in conn.execute("SELECT doctor_id, full_name FROM doctors")
+        }
+
+
 def _busy_cells(doctor_id: str, day: date) -> set[int]:
     """Return busy slot indexes for a doctor on a given day.
 
@@ -102,25 +111,76 @@ def _day_open(d: date) -> str | None:
     return None
 
 
-def check_availability(service_id: str, date: str, doctor: str = "") -> dict:
-    """List bookable appointment slots for a service on a given date.
+def _normalize(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def _resolve_service_id(service: str) -> str | None:
+    """Resolve a free-text service name to a service_id.
+
+    Uses lookup_service recall mode; prefers an exact (normalized)
+    service-name match, otherwise takes the top candidate.
+    """
+    from tools.lookup_service import lookup_service
+
+    result = lookup_service(service=service)
+    if result.get("status") != "success":
+        return None
+    candidates = result.get("candidates") or []
+    if not candidates:
+        return None
+
+    norm = _normalize(service)
+    for c in candidates:
+        if _normalize(c.get("service_name", "")) == norm:
+            return c["service_id"]
+    return candidates[0]["service_id"]
+
+
+def check_availability(
+    service_id: str = "",
+    date: str = "",
+    service: str = "",
+    doctor: str = "",
+) -> dict:
+    """List bookable appointment slots on a given date.
 
     Working hours are Mon–Sat 08:00–18:00 on a 30-minute grid; Sundays
     are closed. Only free slots are returned — never information about
     other patients.
 
     Args:
-        service_id: Service ID obtained from lookup_service; do not
-            invent one.
+        service_id: Exact service identifier. Optional when ``service``
+            is given — the name is resolved internally.
         date: Target date in ``YYYY-MM-DD`` format.
+        service: Free-text service name (e.g. "cạo vôi răng"). Used to
+            resolve ``service_id`` when the exact ID is not known.
         doctor: Optional doctor ID. When empty, slots for all doctors
             are considered.
 
+    When neither ``service_id`` nor ``service`` is given, the service
+    duration is unknown, so slots are computed on the smallest unit —
+    any free 30-minute cell counts as a slot. Pass a service when the
+    customer intends to book, so duration-based filtering applies.
+
     Returns:
-        ``{"status": "ok", "slots": [{"doctor", "start_time"}, ...]}`` on
-        success, or ``{"status": "invalid", "reason": ...}`` when the request
-        cannot be evaluated.
+        ``{"status": "ok", "service_id": ..., "duration_minutes": ...,
+        "availability": [{"doctor", "doctor_name", "start_times": [...]},
+        ...]}`` on success — one entry per doctor that has free slots
+        (``service_id``/``duration_minutes`` are null when no service
+        was given), or ``{"status": "invalid", "reason": ...}`` when
+        the request cannot be evaluated.
     """
+    duration = None
+    if service_id or service:
+        if not service_id:
+            service_id = _resolve_service_id(service)
+            if service_id is None:
+                return {"status": "invalid", "reason": "service not found"}
+        duration = get_service_duration(service_id)
+        if duration is None:
+            return {"status": "invalid", "reason": "service not found"}
+
     try:
         d = datetime.strptime(date, "%Y-%m-%d").date()
     except ValueError:
@@ -130,22 +190,29 @@ def check_availability(service_id: str, date: str, doctor: str = "") -> dict:
     if reason:
         return {"status": "invalid", "reason": reason}
 
-    duration = get_service_duration(service_id)
-    if duration is None:
-        return {"status": "invalid", "reason": "service not found"}
-
     doctors = list_doctors()
     if doctor:
         if doctor not in doctors:
             return {"status": "invalid", "reason": "doctor not found"}
         doctors = [doctor]
 
-    cells_needed = -(-duration // SLOT_MINUTES)
+    cells_needed = -(-duration // SLOT_MINUTES) if duration else 1
 
-    slots = []
+    names = doctor_names()
+    availability = []
     for doc in doctors:
         busy = _busy_cells(doc, d)
-        for start in _free_starts(busy, cells_needed):
-            slots.append({"doctor": doc, "start_time": start})
+        times = _free_starts(busy, cells_needed)
+        if times:
+            availability.append({
+                "doctor": doc,
+                "doctor_name": names.get(doc, doc),
+                "start_times": times,
+            })
 
-    return {"status": "ok", "slots": slots}
+    return {
+        "status": "ok",
+        "service_id": service_id or None,
+        "duration_minutes": duration,
+        "availability": availability,
+    }

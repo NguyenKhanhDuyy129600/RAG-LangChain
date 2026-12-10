@@ -1,3 +1,6 @@
+# $env:PYTHONPATH="src"
+# uvicorn api.app:app --reload
+
 """FastAPI application exposing the clinic RAG endpoints."""
 
 from enum import Enum
@@ -8,9 +11,9 @@ from redis import Redis
 from api.deps import PermissionCard, get_permission_card
 from api.schemas import AskRequest, AskResponse
 from ingestion.config import Settings
-from pipeline.cache import check_cacheRedis
-from pipeline.retriever import get_all_documents, get_retriever, load_store
-from pipeline.service import answer_query
+from pipeline.retriever import get_all_documents, load_store
+from router.turn import run_turn
+from session_memory.store import append_message_session, get_session_history
 
 app = FastAPI()
 
@@ -18,13 +21,6 @@ app = FastAPI()
 class CollectionName(Enum):
     USER_STORE = "user_store"
     RECEPTIONIST_STORE = "receptionist_store"
-
-
-# Load the store once at import time; uvicorn imports the module once per
-# process, so every /ask request reuses these objects.
-store = load_store(CollectionName.USER_STORE.value)
-vector_retriever = get_retriever(store)
-all_docs = get_all_documents(store)
 
 
 @app.get("/health")
@@ -38,20 +34,20 @@ def ask(
     request: AskRequest,
     card: PermissionCard = Depends(get_permission_card),
 ) -> AskResponse:
-    """Answer a user question using the cached RAG pipeline."""
+    """Answer a user question through the tool-calling router (run_turn)."""
+    history = get_session_history(request.session_id)
     try:
-        result = answer_query(request.question, all_docs, vector_retriever)
+        result = run_turn(request.question, history, card)
     except Exception as e:
         print(f"ask failed: {e}")  # Keep the real error visible for debugging.
         raise HTTPException(status_code=503, detail="LLM service unavailable")
 
-    if result is None:
-        raise HTTPException(status_code=503, detail="No answer produced")
+    append_message_session(request.session_id, request.question, result["answer"])
 
     return AskResponse(
-        answer=result.rag_result.answer,
-        citations=result.rag_result.citations,
-        cached=result.cached,
+        answer=result["answer"],
+        citations=result.get("citations", []),
+        cached=False,
     )
 
 

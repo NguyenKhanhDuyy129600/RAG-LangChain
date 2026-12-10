@@ -1,13 +1,62 @@
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+
+import phonenumbers
+from phonenumbers import PhoneNumberFormat
 
 from tools import check_availability as avail
 
 DB_PATH = Path(__file__).resolve().parents[2] / "data" / "public" / "sql" / "clinic.db"
 
 
+def _normalize_vn_phone(phone: str) -> str | None:
+    """Normalize a Vietnamese phone number to digits-only ``0xxxxxxxxx``.
+
+    Uses ``phonenumbers`` (libphonenumber) so landlines and mobile
+    numbers in any common format (``+84``, spaces, dashes) are handled.
+    Returns None when the number is not a valid VN number.
+    """
+    try:
+        num = phonenumbers.parse(phone, "VN")
+    except phonenumbers.NumberParseException:
+        return None
+    if not phonenumbers.is_valid_number(num):
+        return None
+    national = phonenumbers.format_number(num, PhoneNumberFormat.NATIONAL)
+    return re.sub(r"\D", "", national)
+
+
+def _find_or_create_patient(full_name: str, phone: str) -> str:
+    """Return the patient_id for ``phone``, creating the patient row when new.
+
+    ``patients.phone`` is UNIQUE, so an existing phone reuses its
+    patient_id — repeat bookings by the same customer stay linked.
+    """
+    with sqlite3.connect(DB_PATH) as conn:
+        row = conn.execute(
+            "SELECT patient_id FROM patients WHERE phone = ?", (phone,)
+        ).fetchone()
+        if row:
+            return row[0]
+
+        row = conn.execute(
+            "SELECT patient_id FROM patients ORDER BY patient_id DESC LIMIT 1"
+        ).fetchone()
+        next_num = int(row[0].split("-")[1]) + 1 if row else 1
+        patient_id = f"PAT-{next_num:03d}"
+
+        conn.execute(
+            "INSERT INTO patients (patient_id, full_name, phone) VALUES (?, ?, ?)",
+            (patient_id, full_name, phone),
+        )
+        conn.commit()
+        return patient_id
+
+
 def book_appointment(
+    patient_name: str,
     patient_phone: str,
     service_id: str,
     start_time: str,
@@ -17,7 +66,9 @@ def book_appointment(
     for the receptionist to confirm separately.
 
     Args:
-        patient_phone: Customer phone number, stored directly in patient_id.
+        patient_name: Customer full name, stored in the patients table.
+        patient_phone: Customer phone number (Vietnamese mobile, e.g.
+            ``0901234567``); used to find or create the patient record.
         service_id: Service code (e.g. 'DV-001'), must be resolved
             beforehand via lookup_service.
         start_time: Start time as 'YYYY-MM-DD HH:MM', must align with
@@ -34,6 +85,13 @@ def book_appointment(
         {"status": "invalid", "reason": ...} on invalid input.
     """
     # Step 1 — Validate all input before touching the DB.
+    if not patient_name.strip():
+        return {"status": "invalid", "reason": "missing patient_name"}
+
+    phone = _normalize_vn_phone(patient_phone)
+    if phone is None:
+        return {"status": "invalid", "reason": "invalid patient_phone"}
+
     # start_time must match 'YYYY-MM-DD HH:MM' exactly.
     try:
         dt = datetime.strptime(start_time, "%Y-%m-%d %H:%M")
@@ -87,11 +145,27 @@ def book_appointment(
     if assigned is None:
         return {"status": "slot_taken"}
 
-    # Step 3 — INSERT with status 'pending'.
+    # Step 3 — Resolve/create the patient, then INSERT with 'pending'.
+    # patients.phone is UNIQUE: a known phone reuses its patient_id so
+    # repeat bookings stay linked to the same customer record.
+    patient_id = _find_or_create_patient(patient_name.strip(), phone)
+
     # Every new booking stays 'pending' even when the receptionist books
     # on behalf of a customer: confirmation is a separate, deliberate
     # action (confirm_appointment).
-    with sqlite3.connect(DB_PATH) as conn:
+    #
+    # BEGIN IMMEDIATE serializes concurrent writers: the slot re-check
+    # and the INSERT happen under the same write lock, so two bookings
+    # racing for one slot cannot both pass — the loser sees slot_taken.
+    conn = sqlite3.connect(DB_PATH, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        busy = avail._busy_cells(assigned, day)
+        if any(i in busy for i in range(first_cell, first_cell + cells_needed)):
+            conn.execute("ROLLBACK")
+            return {"status": "slot_taken"}
+
         row = conn.execute(
             "SELECT id FROM appointments ORDER BY id DESC LIMIT 1"
         ).fetchone()
@@ -101,14 +175,20 @@ def book_appointment(
             "INSERT INTO appointments "
             "(id, patient_id, doctor_id, service_id, start_time, "
             " duration_minutes, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
-            (appt_id, patient_phone, assigned, service_id,
+            (appt_id, patient_id, assigned, service_id,
              start_time, duration),
         )
-        conn.commit()
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
 
     return {
         "status": "booked",
         "appointment_id": appt_id,
+        "patient_id": patient_id,
         "doctor": assigned,
         "service_id": service_id,
         "start_time": start_time,

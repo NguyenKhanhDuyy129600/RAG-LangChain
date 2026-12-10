@@ -19,7 +19,12 @@ CUSTOMER_TOOLS = [
     "check_availability",
     "book_appointment",
 ]
-RECEPTIONIST_ONLY_TOOLS = ["lookup_appointment", "confirm_appointment"]
+RECEPTIONIST_ONLY_TOOLS = [
+    "lookup_appointment",
+    "confirm_appointment",
+    "cancel_appointment",
+    "reschedule_appointment",
+]
 
 
 class PermissionCard(BaseModel):

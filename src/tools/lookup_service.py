@@ -9,8 +9,10 @@ TOP_K = 7
 
 
 def lookup_service(service: str = "", service_id: str = "") -> dict:
-    """Look up a dental service. Two modes:
+    """Look up dental services. Three modes:
 
+    - No arguments: list the full service catalog with prices —
+      use for questions like "có những dịch vụ nào".
     - Pass ``service`` (free-text name, e.g. "teeth cleaning") to get
       candidate matches with IDs and descriptions — no prices.
     - Pass ``service_id`` (exact ID returned by this tool) to get the
@@ -25,16 +27,32 @@ def lookup_service(service: str = "", service_id: str = "") -> dict:
             ``service`` when both are given.
 
     Returns:
-        Exact mode returns one service record with price details. Recall
-        mode returns candidate matches without prices.
+        List mode returns all services with prices. Recall mode returns
+        candidate matches without prices. Exact mode returns one service
+        record with price details.
     """
+    # List mode: no arguments -> full catalog from the services table.
+    if not service and not service_id:
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT service_id, service_name, category, price_vnd, unit, "
+                "duration_minutes FROM services ORDER BY category, service_name"
+            ).fetchall()
+        return {
+            "status": "success",
+            "services": [dict(r) for r in rows],
+        }
+
     # Exact mode: return the authoritative SQL row for a known service_id.
     if service_id:
         with sqlite3.connect(DB_PATH) as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.cursor()
             cur.execute(
-                "SELECT service_id, service_name, price_vnd, unit FROM services WHERE service_id = ?",
+                "SELECT service_id, service_name, category, description, "
+                "price_vnd, unit, duration_minutes "
+                "FROM services WHERE service_id = ?",
                 (service_id,)
             )
             row = cur.fetchone()
@@ -45,8 +63,11 @@ def lookup_service(service: str = "", service_id: str = "") -> dict:
             "status": "success",
             "service_id": row["service_id"],
             "service_name": row["service_name"],
+            "category": row["category"],
+            "description": row["description"],
             "price_vnd": row["price_vnd"],
             "unit": row["unit"],
+            "duration_minutes": row["duration_minutes"],
         }
 
     # Recall mode: return candidates only; pricing stays out of this path.
@@ -65,6 +86,22 @@ def lookup_service(service: str = "", service_id: str = "") -> dict:
                 "category": meta["category"],
                 "description": meta["description"],
             })
+
+        # Recall metadata has no duration — join the services table so
+        # candidates still carry it without exposing prices.
+        if candidates:
+            ids = [c["service_id"] for c in candidates]
+            placeholders = ",".join("?" for _ in ids)
+            with sqlite3.connect(DB_PATH) as conn:
+                conn.row_factory = sqlite3.Row
+                dur_rows = conn.execute(
+                    f"SELECT service_id, duration_minutes FROM services "
+                    f"WHERE service_id IN ({placeholders})",
+                    ids,
+                ).fetchall()
+            durations = {r["service_id"]: r["duration_minutes"] for r in dur_rows}
+            for c in candidates:
+                c["duration_minutes"] = durations.get(c["service_id"])
 
         if not candidates:
             return {"status": "not_found", "candidates": []}

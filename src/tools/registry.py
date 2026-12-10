@@ -10,11 +10,22 @@ from collections.abc import Callable
 
 from api.deps import PermissionCard
 from tools.book_appointment import book_appointment
+from tools.cancel_appointment import cancel_appointment
 from tools.check_availability import check_availability
 from tools.confirm_appointment import confirm_appointment
 from tools.lookup_appointment import lookup_appointment
+from tools.reschedule_appointment import reschedule_appointment
 from tools.lookup_service import lookup_service
 from tools.vector_search import vector_search
+
+
+_VECTOR_SEARCH_DOC = """Search the clinic knowledge base for information such as services,
+prices, policies, and procedures, and return the most relevant chunks
+with citations. This is the default tool for general questions.
+
+Args:
+    question: The customer question or topic to look up.
+"""
 
 
 def _make_vector_search(card: PermissionCard) -> Callable:
@@ -24,7 +35,7 @@ def _make_vector_search(card: PermissionCard) -> Callable:
         return vector_search(question, card.stores)
 
     _vector_search.__name__ = "vector_search"
-    _vector_search.__doc__ = vector_search.__doc__
+    _vector_search.__doc__ = _VECTOR_SEARCH_DOC
     return _vector_search
 
 
@@ -35,6 +46,8 @@ TOOL_FACTORIES: dict[str, Callable[[PermissionCard], Callable]] = {
     "book_appointment": lambda card: book_appointment,
     "lookup_appointment": lambda card: lookup_appointment,
     "confirm_appointment": lambda card: confirm_appointment,
+    "cancel_appointment": lambda card: cancel_appointment,
+    "reschedule_appointment": lambda card: reschedule_appointment,
 }
 
 
