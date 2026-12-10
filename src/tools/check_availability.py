@@ -103,12 +103,18 @@ def _day_open(d: date) -> str | None:
 
 
 def check_availability(service_id: str, date: str, doctor: str = "") -> dict:
-    """Check available appointment slots for a service and date.
+    """List bookable appointment slots for a service on a given date.
+
+    Working hours are Mon–Sat 08:00–18:00 on a 30-minute grid; Sundays
+    are closed. Only free slots are returned — never information about
+    other patients.
 
     Args:
-        service_id: Service identifier from the services table.
+        service_id: Service ID obtained from lookup_service; do not
+            invent one.
         date: Target date in ``YYYY-MM-DD`` format.
-        doctor: Optional doctor ID. When empty, all doctors are considered.
+        doctor: Optional doctor ID. When empty, slots for all doctors
+            are considered.
 
     Returns:
         ``{"status": "ok", "slots": [{"doctor", "start_time"}, ...]}`` on

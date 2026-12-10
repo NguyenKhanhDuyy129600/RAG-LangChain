@@ -9,17 +9,24 @@ TOP_K = 7
 
 
 def lookup_service(service: str = "", service_id: str = "") -> dict:
-    """Resolve a service by exact ID or by semantic recall.
+    """Look up a dental service. Two modes:
+
+    - Pass ``service`` (free-text name, e.g. "teeth cleaning") to get
+      candidate matches with IDs and descriptions — no prices.
+    - Pass ``service_id`` (exact ID returned by this tool) to get the
+      authoritative record including the price.
+
+    Never invent a service_id; always resolve a name via ``service``
+    first.
 
     Args:
-        service: Free-text service description used for vector recall.
-        service_id: Exact service identifier. When provided, this takes
-            precedence over ``service``.
+        service: Free-text service name for candidate recall.
+        service_id: Exact service identifier; takes precedence over
+            ``service`` when both are given.
 
     Returns:
-        Exact mode returns one service record with price details. Recall mode
-        returns candidate matches without prices so callers can confirm the
-        service before quoting it.
+        Exact mode returns one service record with price details. Recall
+        mode returns candidate matches without prices.
     """
     # Exact mode: return the authoritative SQL row for a known service_id.
     if service_id:

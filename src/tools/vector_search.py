@@ -17,11 +17,15 @@ from tools.types import Status, VectoreSearchResponse
 
 
 def vector_search(question: str, list_store: list[str]) -> VectoreSearchResponse:
-    """Retrieve and rerank chunks for a question across named stores.
+    """Search the clinic knowledge base for information such as services,
+    prices, policies, and procedures, and return the most relevant chunks
+    with citations. This is the default tool for general questions.
 
     Args:
-        question: User question to answer.
-        list_store: Chroma collection names to search.
+        question: The customer question or topic to look up.
+        list_store: Chroma collection names to search. Bound by the
+            system from the caller's permission card — never filled by
+            the LLM.
 
     Returns:
         A ``VectoreSearchResponse`` containing the reranked chunks and a

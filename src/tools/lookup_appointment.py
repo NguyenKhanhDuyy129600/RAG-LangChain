@@ -11,12 +11,15 @@ def lookup_appointment(
     patient_name: str = "",
     phone: str = "",
 ) -> list[dict]:
-    """Query appointments with optional filters.
+    """Query existing appointments with optional filters (receptionist use).
 
     Args:
-        date: Date prefix matched against ``appointments.start_time``.
+        date: Date prefix matched against ``appointments.start_time``
+            (``YYYY-MM-DD``).
         doctor_id: Exact doctor identifier.
-        status: Exact appointment status.
+        status: Exact appointment status — one of ``pending``,
+            ``confirmed``, ``cancelled``, ``no_show``, ``unreachable``.
+            Use ``pending`` to list appointments awaiting confirmation.
         patient_name: Partial match against the patient's full name.
         phone: Partial match against the patient's phone number.
 
